@@ -1,0 +1,29 @@
+# Virtual environment
+venv/
+env/
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Data folders (too large for GitHub)
+data/
+data_mri/
+data_ultrasound/
+
+# Uploaded files
+uploads/
+
+# Heatmap output images
+heatmap_*.png
+heatmap_*.jpg
+
+# Report text outputs
+report_*.txt
+
+# OS files
+.DS_Store
+Thumbs.db

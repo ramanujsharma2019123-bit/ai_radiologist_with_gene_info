@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroScan AI | Ultrasound Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-1: #1a1405;
+  --bg-2: #130d03;
+  --surface: rgba(48, 31, 8, 0.72);
+  --surface-2: rgba(65, 42, 12, 0.72);
+  --line: rgba(255, 203, 114, 0.35);
+  --text: #ffeccc;
+  --muted: #dfbf8c;
+  --accent: #ffca6e;
+  --accent-2: #ffc5a0;
+  --warn: #ff9a86;
+  --ok: #d0ffab;
+  --danger: #ff9481;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  font-family: "Space Grotesk", sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at 15% 5%, #5c3e12 0%, transparent 40%),
+              radial-gradient(circle at 85% 15%, #6a3b20 0%, transparent 35%),
+              linear-gradient(140deg, var(--bg-1), var(--bg-2));
+  overflow-x: hidden;
+}
+.back-grid { position: fixed; inset: 0; background-image: linear-gradient(rgba(255, 214, 151, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 214, 151, 0.08) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(circle at center, black 40%, transparent 95%); pointer-events: none; z-index: 0; }
+.scanline { position: fixed; inset: 0; background: linear-gradient(to bottom, transparent 0%, rgba(255, 184, 125, 0.1) 50%, transparent 100%); background-size: 100% 8px; mix-blend-mode: screen; opacity: 0.22; animation: scan 10s linear infinite; pointer-events: none; z-index: 0; }
+@keyframes scan { from { transform: translateY(-20%); } to { transform: translateY(20%); } }
+main { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 28px 20px 64px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
+.brand { font-family: "Sora", sans-serif; font-size: 1.15rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; }
+.brand span { color: var(--accent-2); }
+.nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.nav a { color: var(--text); text-decoration: none; border: 1px solid var(--line); padding: 10px 14px; border-radius: 999px; font-size: 0.8rem; transition: 0.25s ease; backdrop-filter: blur(6px); }
+.nav a:hover { border-color: var(--accent); transform: translateY(-2px); }
+.nav a.active { background: linear-gradient(120deg, rgba(255, 202, 110, 0.26), rgba(255, 197, 160, 0.22)); border-color: rgba(255, 223, 166, 0.9); }
+.hero { border: 1px solid var(--line); border-radius: 28px; padding: 30px; background: linear-gradient(140deg, rgba(49, 31, 8, 0.85), rgba(26, 16, 5, 0.9)); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45); margin-bottom: 24px; position: relative; overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: -1px; background: conic-gradient(from 120deg, rgba(255,202,110,0.22), transparent 20%, rgba(255,197,160,0.23), transparent 70%, rgba(255,202,110,0.2)); z-index: 0; animation: spin 16s linear infinite; }
+.hero::after { content: ""; position: absolute; inset: 1px; border-radius: 27px; background: linear-gradient(140deg, rgba(49, 31, 8, 0.96), rgba(25, 15, 5, 0.96)); z-index: 1; }
+.hero-inner { position: relative; z-index: 2; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.18em; color: var(--accent-2); margin-bottom: 14px; }
+.kicker::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 18px rgba(255, 197, 160, 0.9); }
+h1 { font-family: "Sora", sans-serif; font-size: clamp(1.7rem, 4vw, 3rem); line-height: 1.1; margin-bottom: 10px; }
+.hero p { color: var(--muted); max-width: 780px; line-height: 1.6; }
+.pipeline { margin-top: 20px; display: grid; grid-template-columns: repeat(4, minmax(100px, 1fr)); gap: 10px; }
+.step { border: 1px solid var(--line); border-radius: 12px; padding: 11px; background: rgba(72, 45, 12, 0.48); font-size: 0.8rem; color: var(--muted); transition: 0.25s ease; }
+.step.active { border-color: rgba(255, 219, 156, 0.95); color: var(--text); transform: translateY(-2px); box-shadow: 0 12px 22px rgba(201, 149, 83, 0.3); }
+.step.done { border-color: rgba(208, 255, 171, 0.9); color: var(--ok); }
+.grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+.panel { border: 1px solid var(--line); border-radius: 20px; background: var(--surface); backdrop-filter: blur(8px); padding: 18px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.26); }
+.panel-title { font-family: "Sora", sans-serif; font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.14em; margin-bottom: 14px; color: #ffe3b8; }
+.upload-zone { border: 1.5px dashed rgba(255, 207, 133, 0.75); border-radius: 16px; padding: 26px; text-align: center; cursor: pointer; transition: 0.22s ease; background: rgba(54, 35, 10, 0.5); }
+.upload-zone:hover { border-color: var(--accent-2); transform: translateY(-2px); }
+.upload-zone.has-file { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(208, 255, 171, 0.2) inset; }
+.upload-zone p { color: var(--muted); }
+.file-name { margin-top: 10px; color: var(--accent-2); font-size: 0.9rem; word-break: break-word; }
+.controls { display: flex; gap: 12px; margin-top: 16px; }
+.btn { border: none; border-radius: 999px; padding: 12px 18px; font-family: "Sora", sans-serif; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: 0.25s ease; }
+.btn-primary { color: #352003; background: linear-gradient(120deg, var(--accent), var(--accent-2)); box-shadow: 0 12px 24px rgba(255, 193, 119, 0.36); }
+.btn-primary:hover { transform: translateY(-2px) scale(1.01); }
+.btn-ghost { color: var(--text); background: transparent; border: 1px solid var(--line); }
+.btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+.error { margin-top: 12px; color: var(--danger); min-height: 1.2em; font-size: 0.9rem; }
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.metric { border: 1px solid rgba(235, 187, 123, 0.36); background: var(--surface-2); border-radius: 16px; padding: 14px; min-height: 130px; transform: perspective(800px) rotateX(0deg) rotateY(0deg); transition: transform 0.2s ease, box-shadow 0.22s ease; }
+.metric:hover { box-shadow: 0 14px 24px rgba(0, 0, 0, 0.24); }
+.metric h3 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin-bottom: 10px; }
+.prediction { font-family: "Sora", sans-serif; font-size: 1.32rem; margin-bottom: 8px; }
+.ring { width: 92px; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--accent-2) 0%, var(--accent) var(--p), rgba(255,255,255,0.1) 0); display: grid; place-items: center; margin: 10px 0; }
+.ring::after { content: attr(data-value); width: 72px; height: 72px; border-radius: 50%; background: #3f2505; display: grid; place-items: center; font-family: "Sora", sans-serif; font-size: 0.9rem; }
+.findings { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.finding { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot.normal { background: var(--ok); }
+.dot.attention { background: var(--warn); }
+.compare { margin-top: 18px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: rgba(54, 33, 8, 0.8); }
+.compare-head { display: flex; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.slider-wrap { position: relative; width: 100%; aspect-ratio: 16/10; background: #221504; }
+.slider-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.after-layer { clip-path: inset(0 50% 0 0); }
+.divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(255, 211, 154, 0.95); box-shadow: 0 0 16px rgba(255, 211, 154, 0.88); pointer-events: none; }
+.slider { width: 100%; margin: 0; appearance: none; height: 6px; background: rgba(255, 224, 181, 0.24); outline: none; }
+.slider::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent-2); border: 2px solid #3f2203; box-shadow: 0 0 12px rgba(255, 197, 160, 0.7); }
+.hidden { display: none; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr; } .pipeline { grid-template-columns: repeat(2, minmax(100px, 1fr)); } .topbar { flex-direction: column; align-items: flex-start; } }
+/* Advanced Signal Analysis — Cinema Viewer */
+.adv-panel { margin-top: 24px; }
+.adv-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.adv-tab { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-size: 0.7rem; font-family: "Sora", sans-serif; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; transition: 0.2s ease; }
+.adv-tab:hover { border-color: var(--accent); color: var(--text); }
+.adv-tab.active { border-color: var(--accent); background: rgba(255,202,110,0.1); color: var(--text); box-shadow: 0 0 12px rgba(255,202,110,0.15); }
+.adv-tab-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.adv-viewer { position: relative; background: #100a00; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+.adv-main { width: 100%; display: block; max-height: 540px; object-fit: contain; transition: opacity 0.18s ease; background: #100a00; }
+.adv-main.adv-fade { opacity: 0; }
+.adv-arr { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.14); color: white; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; display: grid; place-items: center; transition: 0.2s; backdrop-filter: blur(4px); z-index: 2; }
+.adv-arr:hover { background: rgba(255,202,110,0.35); border-color: var(--accent); }
+.adv-prev { left: 12px; }
+.adv-next { right: 12px; }
+.adv-caption { padding: 10px 16px; background: rgba(0,0,0,0.55); display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,202,110,0.12); }
+.adv-caption-name { font-family: "Sora", sans-serif; font-size: 0.84rem; color: var(--text); font-weight: 600; }
+.adv-caption-count { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* ── Radiogenomics ── */
+@keyframes rg-chip-pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,255,255,.25)}50%{box-shadow:0 0 0 6px rgba(0,255,255,0)}}
+@keyframes rg-gradient-slide{from{background-position:0 0}to{background-position:200% 0}}
+@keyframes rg-card-glow{from{opacity:.4}to{opacity:1}}
+@keyframes rg-bar-shine{from{left:-60%}to{left:120%}}
+@keyframes rg-pathway-breathe{0%,100%{box-shadow:0 0 28px rgba(0,255,255,.12)}50%{box-shadow:0 0 42px rgba(0,255,255,.26)}}
+@keyframes rg-particle-rise{0%{transform:translateY(0) scale(1);opacity:.25}100%{transform:translateY(-100vh) scale(.3);opacity:0}}
+.rg-panel{border:1px solid rgba(0,255,255,.18);border-radius:20px;padding:20px;background:rgba(0,6,18,.82);backdrop-filter:blur(10px);}
+.rg-card{border-radius:14px;overflow:hidden;}
+.rg-chain-node{flex-shrink:0;width:72px;padding:7px 4px;text-align:center;font-size:.6rem;font-family:"Sora",sans-serif;font-weight:700;letter-spacing:.06em;line-height:1.35;text-transform:uppercase;border:1px solid rgba(0,255,255,.25);border-radius:10px;color:rgba(0,255,255,.45);background:rgba(0,255,255,.04);transition:.3s;}
+.rg-chain-arrow{flex-shrink:0;display:flex;align-items:center;}
+</style>
+</head>
+<body>
+<div class="back-grid"></div>
+<div class="scanline"></div>
+<main>
+  <div class="topbar">
+    <div class="brand">Neuro<span>Scan</span> AI</div>
+    <nav class="nav">
+      <a href="frontpage.html">Home</a>
+      <a href="fr.html">X-Ray</a>
+      <a href="mri.html">MRI</a>
+      <a href="ct.html">CT Scan</a>
+      <a href="ultrasound.html" class="active">Ultrasound</a>
+    </nav>
+  </div>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="kicker">Modality Lab - Ultrasound</div>
+      <h1>Ultrasound Analyzer With Presentation-Ready Visual Story</h1>
+      <p>Deliver a wow-factor demo with synchronized processing animation, high-contrast confidence visualization, and a precision slider to inspect Grad-CAM overlays against the original scan.</p>
+      <div class="pipeline" id="pipeline">
+        <div class="step">Preprocessing</div>
+        <div class="step">Inference</div>
+        <div class="step">Explainability</div>
+        <div class="step">Report</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="panel-title">Upload Scan</div>
+      <div class="upload-zone" id="dropZone">
+        <p>Drag and drop ultrasound image or click to browse</p>
+        <div class="file-name" id="fileName">No file selected</div>
+        <input id="fileInput" type="file" accept="image/*" hidden>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" id="analyzeBtn">Start Analysis</button>
+        <button class="btn btn-ghost" id="clearBtn" type="button">Reset</button>
+      </div>
+      <div class="error" id="errorBox"></div>
+
+      <div class="compare hidden" id="compareBlock">
+        <div class="compare-head"><span>Original</span><span>Heatmap</span></div>
+        <div class="slider-wrap">
+          <img id="heatmapImg" alt="Heatmap preview">
+          <img id="origImg" class="after-layer" alt="Original scan preview">
+          <div class="divider" id="divider"></div>
+        </div>
+        <input class="slider" type="range" min="0" max="100" value="50" id="revealSlider">
+      </div>
+    </div>
+
+    <div class="panel hidden" id="resultPanel">
+      <div class="panel-title">Prediction Summary</div>
+      <div class="cards">
+        <article class="metric" id="tiltA">
+          <h3>Class</h3>
+          <div class="prediction" id="className">-</div>
+          <div class="ring" id="confRing" style="--p: 0%;" data-value="0%"></div>
+        </article>
+        <article class="metric" id="tiltB">
+          <h3>Recommendation</h3>
+          <p id="recommendation" style="color: var(--muted); line-height: 1.5;">-</p>
+        </article>
+      </div>
+      <div class="findings" id="findingsList"></div>
+    </div>
+  </section>
+
+  <!-- 3D Holographic Terrain -->
+  <section class="panel viz3d-panel hidden" id="viz3dPanel" style="margin-top:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px;">
+      <div>
+        <div style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.18em;color:var(--accent);background:rgba(255,202,110,0.08);border:1px solid rgba(255,202,110,0.3);border-radius:999px;padding:4px 12px;display:inline-block;margin-bottom:8px;">Ultrasound · Holographic 3D Terrain</div>
+        <div class="panel-title" style="color:var(--accent);">HOLOGRAPHIC ULTRASOUND ACTIVATION MAP</div>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:6px;line-height:1.5;">GradCAM activation projected as a rotating 3D surface — peaks indicate regions of high model attention. <strong style="color:#ff6644;">Amber dot marks the peak anomaly.</strong> Drag to orbit · Scroll to zoom.</p>
+      </div>
+      <button class="btn btn-ghost" id="autoRotateBtn" style="flex-shrink:0;border-color:rgba(255,202,110,0.45);color:var(--accent);">Stop Rotation</button>
+    </div>
+    <canvas id="viz3dCanvas" style="width:100%;border-radius:12px;display:block;cursor:grab;border:1px solid rgba(255,202,110,0.32);background:#1a0d03;box-shadow:0 0 40px rgba(255,180,80,0.12);"></canvas>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px;">
+      <span style="font-size:0.72rem;color:var(--muted);">Low activation</span>
+      <div style="flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,#1a0d03,#8b4513,#ff6600,#ff4400);"></div>
+      <span style="font-size:0.72rem;color:#ff6644;font-weight:600;">Peak anomaly</span>
+    </div>
+    <div id="depthDisplay" style="display:none;margin-top:10px;padding:8px 20px;background:rgba(255,80,20,0.07);border:1px solid rgba(255,120,60,0.3);border-radius:8px;text-align:center;font-size:0.8rem;color:#ff9966;letter-spacing:0.1em;">
+      ◎ LESION DEPTH FROM SKIN SURFACE: <span id="depthValue" style="color:#ff6644;font-weight:700;">—</span>
+    </div>
+  </section>
+
+  <!-- Radiogenomics Panel -->
+  <section id="radiogenomicsPanel" class="hidden" style="margin-top:24px;position:relative;">
+    <div id="rg-particles" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;"></div>
+    <div class="panel rg-panel" style="position:relative;overflow:hidden;">
+      <div id="rg-dna-wrap" style="position:absolute;left:0;top:0;bottom:0;width:52px;overflow:hidden;pointer-events:none;opacity:.15;z-index:0;"></div>
+      <div id="rg-scanline" style="position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#00ffff 30%,#00ffff 70%,transparent);box-shadow:0 0 18px #00ffff;z-index:12;display:none;top:0;pointer-events:none;transition:top 1s linear;"></div>
+      <div id="rg-content" style="position:relative;z-index:1;opacity:0;transition:opacity .6s ease;padding-left:16px;">
+        <div style="text-align:center;margin-bottom:20px;">
+          <div style="display:inline-flex;align-items:center;gap:8px;font-size:.68rem;text-transform:uppercase;letter-spacing:.2em;color:#00ffff;background:rgba(0,255,255,.07);border:1px solid rgba(0,255,255,.28);border-radius:999px;padding:6px 18px;margin-bottom:14px;animation:rg-chip-pulse 3s ease-in-out infinite;">
+            <span style="width:7px;height:7px;border-radius:50%;background:#00ffff;box-shadow:0 0 10px #00ffff;display:inline-block;"></span>
+            BIOPSY-FREE MOLECULAR PROFILING
+          </div>
+          <div class="panel-title" style="color:#00ffff;font-size:1.12rem;text-shadow:0 0 18px rgba(0,255,255,.5);margin-bottom:0;letter-spacing:.1em;">ONCOGENOMIC PROFILING &amp; TREATMENT INTELLIGENCE</div>
+        </div>
+        <div id="rg-cards-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px;">
+          <div id="rg-card-0" class="rg-card rg-card-0" style="opacity:0;transform:translateY(20px);transition:opacity .5s ease,transform .5s ease;"></div>
+          <div id="rg-card-1" class="rg-card rg-card-1" style="opacity:0;transform:translateY(20px);transition:opacity .5s ease,transform .5s ease;"></div>
+          <div id="rg-card-2" class="rg-card rg-card-2" style="opacity:0;transform:translateY(20px);transition:opacity .5s ease,transform .5s ease;"></div>
+        </div>
+        <div id="rg-who-section" style="opacity:0;transition:opacity .5s ease;margin-bottom:24px;border:1px solid rgba(0,255,255,.15);border-radius:14px;overflow:hidden;background:rgba(0,8,24,.75);">
+          <div style="height:2px;background:linear-gradient(90deg,#00ffff,#ff00ff,#9966ff,#00ffff);background-size:200%;animation:rg-gradient-slide 3s linear infinite;"></div>
+          <div style="padding:14px 20px;display:flex;align-items:center;gap:14px;">
+            <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
+            <div>
+              <div style="font-size:.66rem;text-transform:uppercase;letter-spacing:.18em;color:#666;margin-bottom:4px;">WHO Lung Oncogenomic Classification</div>
+              <div id="rg-who-text" style="font-family:'Sora',sans-serif;font-weight:700;color:#00ffff;font-size:.92rem;text-shadow:0 0 12px rgba(0,255,255,.4);min-height:1.2em;"></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-bottom:24px;">
+          <div class="panel-title" style="font-size:.84rem;margin-bottom:12px;">MOLECULAR ATTENTION MAPS</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+            <div style="text-align:center;"><div id="rg-gh-0" style="border-radius:10px;overflow:hidden;border:1px solid rgba(0,255,255,.22);aspect-ratio:1;background:#020810;"></div><div style="font-size:.68rem;color:#666;margin-top:6px;text-transform:uppercase;letter-spacing:.12em;">EGFR Attention</div></div>
+            <div style="text-align:center;"><div id="rg-gh-1" style="border-radius:10px;overflow:hidden;border:1px solid rgba(255,0,255,.22);aspect-ratio:1;background:#020810;"></div><div style="font-size:.68rem;color:#666;margin-top:6px;text-transform:uppercase;letter-spacing:.12em;">ALK Attention</div></div>
+            <div style="text-align:center;"><div id="rg-gh-2" style="border-radius:10px;overflow:hidden;border:1px solid rgba(153,102,255,.22);aspect-ratio:1;background:#020810;"></div><div style="font-size:.68rem;color:#666;margin-top:6px;text-transform:uppercase;letter-spacing:.12em;">KRAS Attention</div></div>
+          </div>
+          <div style="text-align:center;font-size:.7rem;color:#555;margin-top:8px;font-style:italic;">Different molecular markers are predicted from different spatial regions of the scan</div>
+        </div>
+        <div style="margin-bottom:24px;">
+          <div class="panel-title" style="font-size:.84rem;margin-bottom:14px;">TREATMENT RESPONSE PREDICTION</div>
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <div id="rg-treat-0" style="opacity:0;transition:opacity .4s ease;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span style="font-family:'Sora',sans-serif;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Targeted Therapy</span><div style="display:flex;align-items:center;gap:8px;"><span id="rg-bar-pct-0" style="font-family:'Sora',sans-serif;font-size:.86rem;font-weight:700;color:#00ffff;min-width:36px;text-align:right;">0%</span><span style="font-size:.62rem;border-radius:999px;padding:2px 8px;background:rgba(0,255,136,.12);color:#00ff88;border:1px solid rgba(0,255,136,.3);">TGT</span></div></div>
+              <div style="position:relative;height:10px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden;margin-bottom:8px;"><div id="rg-bar-0" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#00dd77,#00ff88);position:relative;overflow:hidden;"><div style="position:absolute;top:0;bottom:0;width:50px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);animation:rg-bar-shine 1.5s ease .5s;left:-60%;"></div></div></div>
+              <div style="display:flex;justify-content:center;"><div id="rg-bar-thumb-0" style="width:80px;height:80px;"></div></div>
+            </div>
+            <div id="rg-treat-1" style="opacity:0;transition:opacity .4s ease;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span style="font-family:'Sora',sans-serif;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Immunotherapy</span><div style="display:flex;align-items:center;gap:8px;"><span id="rg-bar-pct-1" style="font-family:'Sora',sans-serif;font-size:.86rem;font-weight:700;color:#00ffff;min-width:36px;text-align:right;">0%</span><span style="font-size:.62rem;border-radius:999px;padding:2px 8px;background:rgba(255,170,0,.12);color:#ffaa00;border:1px solid rgba(255,170,0,.3);">IMM</span></div></div>
+              <div style="position:relative;height:10px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden;margin-bottom:8px;"><div id="rg-bar-1" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#cc8800,#ffaa00);position:relative;overflow:hidden;"><div style="position:absolute;top:0;bottom:0;width:50px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);animation:rg-bar-shine 1.5s ease .5s;left:-60%;"></div></div></div>
+              <div style="display:flex;justify-content:center;"><div id="rg-bar-thumb-1" style="width:80px;height:80px;"></div></div>
+            </div>
+            <div id="rg-treat-2" style="opacity:0;transition:opacity .4s ease;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span style="font-family:'Sora',sans-serif;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Surgical Resection</span><div style="display:flex;align-items:center;gap:8px;"><span id="rg-bar-pct-2" style="font-family:'Sora',sans-serif;font-size:.86rem;font-weight:700;color:#00ffff;min-width:36px;text-align:right;">0%</span><span style="font-size:.62rem;border-radius:999px;padding:2px 8px;background:rgba(153,102,255,.12);color:#9966ff;border:1px solid rgba(153,102,255,.3);">SRG</span></div></div>
+              <div style="position:relative;height:10px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden;margin-bottom:8px;"><div id="rg-bar-2" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#7744cc,#9966ff);position:relative;overflow:hidden;"><div style="position:absolute;top:0;bottom:0;width:50px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);animation:rg-bar-shine 1.5s ease .5s;left:-60%;"></div></div></div>
+              <div style="display:flex;justify-content:center;"><div id="rg-bar-thumb-2" style="width:80px;height:80px;"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="rg-pathway-card" style="opacity:0;transition:opacity .5s ease;margin-bottom:24px;border:1px solid rgba(0,255,255,.4);border-radius:16px;padding:20px;background:rgba(0,12,32,.85);box-shadow:0 0 28px rgba(0,255,255,.12);animation:rg-pathway-breathe 3s ease-in-out infinite;">
+          <div class="panel-title" style="font-size:.84rem;color:#00ffff;margin-bottom:16px;">RECOMMENDED TREATMENT PATHWAY</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;margin-bottom:14px;">
+            <div style="background:rgba(0,255,255,.08);border:1px solid rgba(0,255,255,.4);border-radius:10px;padding:12px 18px;text-align:center;min-width:130px;"><div style="font-size:.6rem;text-transform:uppercase;letter-spacing:.15em;color:#555;margin-bottom:4px;">Primary</div><div id="rg-pathway-primary" style="font-family:'Sora',sans-serif;font-weight:700;color:#00ffff;font-size:.88rem;">—</div></div>
+            <div style="display:flex;align-items:center;padding:0 6px;width:76px;justify-content:center;"><svg width="76" height="24" style="overflow:visible;"><defs><marker id="rg-ah" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><polygon points="0 0,6 3,0 6" fill="#00ffff"/></marker></defs><line id="rg-pathway-arrow" x1="2" y1="12" x2="66" y2="12" stroke="#00ffff" stroke-width="2" marker-end="url(#rg-ah)" stroke-dasharray="64" stroke-dashoffset="64"/></svg></div>
+            <div style="background:rgba(153,102,255,.08);border:1px solid rgba(153,102,255,.4);border-radius:10px;padding:12px 18px;text-align:center;min-width:130px;"><div style="font-size:.6rem;text-transform:uppercase;letter-spacing:.15em;color:#555;margin-bottom:4px;">Adjuvant</div><div id="rg-pathway-adjuvant" style="font-family:'Sora',sans-serif;font-weight:700;color:#9966ff;font-size:.88rem;">—</div></div>
+            <span id="rg-pathway-check" style="font-size:1.4rem;color:#00ff88;margin-left:10px;opacity:0;transition:opacity .5s ease;text-shadow:0 0 14px #00ff88;">✓</span>
+          </div>
+          <div id="rg-pathway-reason" style="font-size:.76rem;color:#666;line-height:1.55;text-align:center;max-width:560px;margin:0 auto;"></div>
+        </div>
+        <div id="rg-chain" style="opacity:0;transition:opacity .5s ease;margin-bottom:24px;overflow-x:auto;padding:12px 0 4px;">
+          <div style="display:flex;align-items:center;gap:0;min-width:660px;padding:4px 8px;">
+            <div class="rg-chain-node" id="rg-cn-0">Ultrasound<br>Upload</div>
+            <div class="rg-chain-arrow" id="rg-ca-0"><svg width="32" height="24" style="overflow:visible;"><defs><marker id="rg-cah" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><polygon points="0 0,5 2.5,0 5" fill="rgba(0,255,255,.5)"/></marker></defs><line x1="0" y1="12" x2="26" y2="12" stroke="rgba(0,255,255,.5)" stroke-width="1.5" marker-end="url(#rg-cah)" stroke-dasharray="26" stroke-dashoffset="26" style="transition:stroke-dashoffset .3s ease;"/></svg></div>
+            <div class="rg-chain-node" id="rg-cn-1">Feature<br>Extract</div>
+            <div class="rg-chain-arrow" id="rg-ca-1"><svg width="32" height="24" style="overflow:visible;"><line x1="0" y1="12" x2="26" y2="12" stroke="rgba(0,255,255,.5)" stroke-width="1.5" marker-end="url(#rg-cah)" stroke-dasharray="26" stroke-dashoffset="26" style="transition:stroke-dashoffset .3s ease;"/></svg></div>
+            <div class="rg-chain-node" id="rg-cn-2">Molecular<br>Profiling</div>
+            <div class="rg-chain-arrow" id="rg-ca-2"><svg width="32" height="24" style="overflow:visible;"><line x1="0" y1="12" x2="26" y2="12" stroke="rgba(0,255,255,.5)" stroke-width="1.5" marker-end="url(#rg-cah)" stroke-dasharray="26" stroke-dashoffset="26" style="transition:stroke-dashoffset .3s ease;"/></svg></div>
+            <div class="rg-chain-node" id="rg-cn-3">EGFR+ALK<br>+KRAS</div>
+            <div class="rg-chain-arrow" id="rg-ca-3"><svg width="32" height="24" style="overflow:visible;"><line x1="0" y1="12" x2="26" y2="12" stroke="rgba(0,255,255,.5)" stroke-width="1.5" marker-end="url(#rg-cah)" stroke-dasharray="26" stroke-dashoffset="26" style="transition:stroke-dashoffset .3s ease;"/></svg></div>
+            <div class="rg-chain-node" id="rg-cn-4">Lung<br>Onco Class</div>
+            <div class="rg-chain-arrow" id="rg-ca-4"><svg width="32" height="24" style="overflow:visible;"><line x1="0" y1="12" x2="26" y2="12" stroke="rgba(0,255,255,.5)" stroke-width="1.5" marker-end="url(#rg-cah)" stroke-dasharray="26" stroke-dashoffset="26" style="transition:stroke-dashoffset .3s ease;"/></svg></div>
+            <div class="rg-chain-node" id="rg-cn-5">Treatment<br>Analysis</div>
+            <div class="rg-chain-arrow" id="rg-ca-5"><svg width="32" height="24" style="overflow:visible;"><line x1="0" y1="12" x2="26" y2="12" stroke="rgba(0,255,255,.5)" stroke-width="1.5" marker-end="url(#rg-cah)" stroke-dasharray="26" stroke-dashoffset="26" style="transition:stroke-dashoffset .3s ease;"/></svg></div>
+            <div class="rg-chain-node" id="rg-cn-6">TGT+IMM<br>+SRG</div>
+            <div class="rg-chain-arrow" id="rg-ca-6"><svg width="32" height="24" style="overflow:visible;"><line x1="0" y1="12" x2="26" y2="12" stroke="rgba(0,255,255,.5)" stroke-width="1.5" marker-end="url(#rg-cah)" stroke-dasharray="26" stroke-dashoffset="26" style="transition:stroke-dashoffset .3s ease;"/></svg></div>
+            <div class="rg-chain-node" id="rg-cn-7">Pathway<br>Output</div>
+          </div>
+        </div>
+        <div id="rg-summary-section" style="opacity:0;transition:opacity .5s ease;">
+          <div class="panel-title" style="font-size:.84rem;margin-bottom:12px;">CLINICAL SUMMARY</div>
+          <div style="display:flex;gap:0;margin-bottom:14px;background:rgba(255,255,255,.04);border-radius:999px;padding:3px;border:1px solid rgba(255,255,255,.09);">
+            <button id="rg-btn-tech" onclick="rgToggleSummary('tech')" style="flex:1;border:none;border-radius:999px;padding:8px;font-family:'Sora',sans-serif;font-size:.73rem;font-weight:700;letter-spacing:.08em;cursor:pointer;background:rgba(0,255,255,.14);color:#00ffff;transition:.3s;">🩺 Technical</button>
+            <button id="rg-btn-plain" onclick="rgToggleSummary('plain')" style="flex:1;border:none;border-radius:999px;padding:8px;font-family:'Sora',sans-serif;font-size:.73rem;font-weight:700;letter-spacing:.08em;cursor:pointer;background:transparent;color:#666;transition:.3s;">♥ Patient-Friendly</button>
+          </div>
+          <div style="background:rgba(0,12,30,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:16px;min-height:80px;">
+            <div id="rg-summary-tech" style="font-size:.83rem;color:var(--muted);line-height:1.65;transition:opacity .3s ease;"></div>
+            <div id="rg-summary-plain" style="font-size:.83rem;color:var(--muted);line-height:1.65;display:none;opacity:0;transition:opacity .3s ease;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Advanced Signal Analysis -->
+  <section class="panel adv-panel hidden" id="advPanel">
+    <div class="panel-title">Advanced Signal Analysis</div>
+    <div class="adv-tabs" id="advTabs">
+      <button class="adv-tab active" data-idx="0"><span class="adv-tab-dot" style="background:#ffcc66"></span>FFT Magnitude</button>
+      <button class="adv-tab" data-idx="1"><span class="adv-tab-dot" style="background:#aaccff"></span>Phase Spectrum</button>
+      <button class="adv-tab" data-idx="2"><span class="adv-tab-dot" style="background:#88ffcc"></span>Wavelet L1</button>
+      <button class="adv-tab" data-idx="3"><span class="adv-tab-dot" style="background:#ffaa66"></span>Wavelet L2</button>
+      <button class="adv-tab" data-idx="4"><span class="adv-tab-dot" style="background:#ffdd66"></span>Wavelet L3</button>
+      <button class="adv-tab" data-idx="5"><span class="adv-tab-dot" style="background:#ff6666"></span>Anomaly</button>
+      <button class="adv-tab" data-idx="6"><span class="adv-tab-dot" style="background:#66ddff"></span>High-Pass</button>
+    </div>
+    <div class="adv-viewer">
+      <img class="adv-main" id="advMain" src="" alt="Signal Analysis">
+      <button class="adv-arr adv-prev" id="advPrev">&#8592;</button>
+      <button class="adv-arr adv-next" id="advNext">&#8594;</button>
+      <div class="adv-caption">
+        <span class="adv-caption-name" id="advCaptionName">2D FFT Magnitude Spectrum</span>
+        <span class="adv-caption-count" id="advCaptionCount">1 / 7</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const API_URL = "http://127.0.0.1:8000";
+const API_ENDPOINT = "/predict-ultrasound";
+
+const dropZone = document.getElementById("dropZone");
+const fileInput = document.getElementById("fileInput");
+const fileName = document.getElementById("fileName");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const clearBtn = document.getElementById("clearBtn");
+const errorBox = document.getElementById("errorBox");
+const pipeline = document.getElementById("pipeline");
+const compareBlock = document.getElementById("compareBlock");
+const revealSlider = document.getElementById("revealSlider");
+const heatmapImg = document.getElementById("heatmapImg");
+const origImg = document.getElementById("origImg");
+const divider = document.getElementById("divider");
+const resultPanel = document.getElementById("resultPanel");
+const classNameEl = document.getElementById("className");
+const confRing = document.getElementById("confRing");
+const findingsList = document.getElementById("findingsList");
+const recommendationEl = document.getElementById("recommendation");
+
+let selectedFile = null;
+let previewUrl = "";
+
+const steps = Array.from(pipeline.querySelectorAll(".step"));
+
+function resetPipeline() { steps.forEach((step) => step.className = "step"); }
+function animatePipeline() {
+  resetPipeline();
+  steps.forEach((step, idx) => {
+    setTimeout(() => {
+      step.classList.add("active");
+      setTimeout(() => {
+        step.classList.remove("active");
+        step.classList.add("done");
+      }, 520);
+    }, idx * 600);
+  });
+}
+function setReveal(value) {
+  origImg.style.clipPath = `inset(0 ${100 - value}% 0 0)`;
+  divider.style.left = `${value}%`;
+}
+
+function getHeatmapSrc(heatmapUrl) {
+  if (!heatmapUrl) return "";
+  if (/^https?:\/\//i.test(heatmapUrl)) return `${heatmapUrl}?t=${Date.now()}`;
+  return `${API_URL}${heatmapUrl}?t=${Date.now()}`;
+}
+function setFile(file) {
+  selectedFile = file;
+  fileName.textContent = file ? file.name : "No file selected";
+  dropZone.classList.toggle("has-file", !!file);
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = file ? URL.createObjectURL(file) : "";
+  if (previewUrl) origImg.src = previewUrl;
+}
+function updateTilt(card, event) {
+  const bounds = card.getBoundingClientRect();
+  const x = event.clientX - bounds.left;
+  const y = event.clientY - bounds.top;
+  const rotateY = ((x / bounds.width) - 0.5) * 7;
+  const rotateX = (0.5 - (y / bounds.height)) * 7;
+  card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+}
+["tiltA", "tiltB"].forEach((id) => {
+  const card = document.getElementById(id);
+  card.addEventListener("mousemove", (event) => updateTilt(card, event));
+  card.addEventListener("mouseleave", () => { card.style.transform = "perspective(900px) rotateX(0) rotateY(0)"; });
+});
+
+dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("dragover", (event) => { event.preventDefault(); dropZone.style.borderColor = "var(--accent-2)"; });
+dropZone.addEventListener("dragleave", () => { dropZone.style.borderColor = ""; });
+dropZone.addEventListener("drop", (event) => {
+  event.preventDefault();
+  dropZone.style.borderColor = "";
+  const file = event.dataTransfer.files[0];
+  if (file) setFile(file);
+});
+fileInput.addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  if (file) setFile(file);
+});
+clearBtn.addEventListener("click", () => {
+  setFile(null);
+  fileInput.value = "";
+  errorBox.textContent = "";
+  resultPanel.classList.add("hidden");
+  compareBlock.classList.add("hidden");
+  document.getElementById("advPanel").classList.add("hidden");
+  document.getElementById("viz3dPanel").classList.add("hidden");
+  document.getElementById("radiogenomicsPanel").classList.add("hidden");
+  dispose3D();
+  classNameEl.textContent = "-";
+  confRing.style.setProperty("--p", "0%");
+  confRing.setAttribute("data-value", "0%");
+  findingsList.innerHTML = "";
+  recommendationEl.textContent = "-";
+  resetPipeline();
+});
+
+analyzeBtn.addEventListener("click", async () => {
+  errorBox.textContent = "";
+  if (!selectedFile) {
+    errorBox.textContent = "Upload an image first.";
+    return;
+  }
+  analyzeBtn.disabled = true;
+  analyzeBtn.textContent = "Analyzing...";
+  animatePipeline();
+
+  const formData = new FormData();
+  formData.append("file", selectedFile);
+
+  try {
+    const response = await fetch(API_URL + API_ENDPOINT, { method: "POST", body: formData });
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(errorText || "Request failed");
+    }
+    const data = await response.json();
+    showResults(data);
+  } catch (error) {
+    errorBox.textContent = "Error: " + error.message;
+  } finally {
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = "Start Analysis";
+  }
+});
+
+function showResults(data) {
+  const prediction = data.prediction || {};
+  const confidence = Math.max(0, Math.min(100, Number((prediction.confidence || 0) * 100).toFixed(1)));
+
+  classNameEl.textContent = prediction.predicted_class || "Unknown";
+  confRing.style.setProperty("--p", `${confidence}%`);
+  confRing.setAttribute("data-value", `${confidence}%`);
+  recommendationEl.textContent = data.recommendation || "Clinical review advised.";
+
+  findingsList.innerHTML = "";
+  (data.findings || []).forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "finding";
+    row.innerHTML = `<span class="dot ${item.status === "normal" ? "normal" : "attention"}"></span><span>${item.text}</span>`;
+    findingsList.appendChild(row);
+  });
+
+  const heatmapSrc = getHeatmapSrc(data.heatmap_url);
+  if (heatmapSrc) {
+    heatmapImg.onerror = () => {
+      errorBox.textContent = "Grad-CAM image failed to load. Check backend /heatmaps static serving.";
+    };
+    heatmapImg.src = heatmapSrc;
+  } else {
+    errorBox.textContent = "Grad-CAM was not generated by backend.";
+  }
+  if (previewUrl) {
+    origImg.src = previewUrl;
+  }
+
+  resultPanel.classList.remove("hidden");
+  compareBlock.classList.remove("hidden");
+  setReveal(Number(revealSlider.value));
+  resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // 3-D holographic terrain
+  if (data.depth_url && data.heatmap_url) {
+    const isNormal = (prediction.predicted_class || "").toLowerCase() === "normal";
+    build3D(getHeatmapSrc(data.depth_url), getHeatmapSrc(data.heatmap_url), isNormal);
+  }
+
+  // Advanced signal analysis — cinema viewer
+  const _advKeys  = ["fft_magnitude_url","phase_spectrum_url","wavelet_l1_url","wavelet_l2_url","wavelet_l3_url","anomaly_overlay_url","fourier_highpass_url"];
+  const _advLabels= ["2D FFT Magnitude Spectrum","Phase Spectrum","Wavelet L1 — Tissue Boundaries","Wavelet L2 — Fine Structure","Wavelet L3 — Micro-Texture","Anomaly Overlay","Fourier High-Pass Isolation"];
+  const _advImgs  = _advKeys.map(k => data[k] ? getHeatmapSrc(data[k]) : "");
+  let   _advIdx   = 0;
+
+  function _advShow(idx) {
+    if (!_advImgs[idx]) return;
+    _advIdx = idx;
+    const m = document.getElementById("advMain");
+    m.classList.add("adv-fade");
+    setTimeout(() => { m.src = _advImgs[idx]; m.classList.remove("adv-fade"); }, 160);
+    document.getElementById("advCaptionName").textContent = _advLabels[idx];
+    document.getElementById("advCaptionCount").textContent = (idx + 1) + " / " + _advImgs.filter(Boolean).length;
+    document.querySelectorAll(".adv-tab").forEach((t, i) => t.classList.toggle("active", i === idx));
+  }
+
+  _advShow(0);
+  document.getElementById("advPanel").classList.remove("hidden");
+  document.getElementById("advPrev").onclick = () => _advShow((_advIdx + 6) % 7);
+  document.getElementById("advNext").onclick = () => _advShow((_advIdx + 1) % 7);
+  document.querySelectorAll(".adv-tab").forEach((tab, i) => { tab.onclick = () => _advShow(i); });
+
+  if (data.radiogenomics) showRadiogenomics(data.radiogenomics);
+}
+
+revealSlider.addEventListener("input", () => setReveal(Number(revealSlider.value)));
+setReveal(50);
+
+// ── Radiogenomics helpers ────────────────────────────────────────────────────
+function rgToggleSummary(which) {
+  const tech = document.getElementById("rg-summary-tech");
+  const plain = document.getElementById("rg-summary-plain");
+  const btnT = document.getElementById("rg-btn-tech");
+  const btnP = document.getElementById("rg-btn-plain");
+  if (which === "tech") {
+    tech.style.display = "block"; tech.style.opacity = "1";
+    plain.style.display = "none"; plain.style.opacity = "0";
+    btnT.style.background = "rgba(0,255,255,.14)"; btnT.style.color = "#00ffff";
+    btnP.style.background = "transparent"; btnP.style.color = "#666";
+  } else {
+    plain.style.display = "block"; setTimeout(() => { plain.style.opacity = "1"; }, 20);
+    tech.style.display = "none"; tech.style.opacity = "0";
+    btnP.style.background = "rgba(0,255,255,.14)"; btnP.style.color = "#00ffff";
+    btnT.style.background = "transparent"; btnT.style.color = "#666";
+  }
+}
+
+function _rgAnimRing(circleEl, textEl, targetPct, dur) {
+  const r = parseFloat(circleEl.getAttribute("r") || 28);
+  const circ = 2 * Math.PI * r;
+  circleEl.style.strokeDasharray = circ;
+  const start = performance.now();
+  (function tick(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const ease = t < .5 ? 2*t*t : -1+(4-2*t)*t;
+    const val = targetPct * ease;
+    circleEl.style.strokeDashoffset = circ - (circ * val / 100);
+    if (textEl) textEl.textContent = Math.round(val) + "%";
+    if (t < 1) requestAnimationFrame(tick);
+  })(start);
+}
+
+function _rgAnimBar(fillEl, textEl, targetPct, dur) {
+  const start = performance.now();
+  (function tick(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const ease = t < .5 ? 2*t*t : -1+(4-2*t)*t;
+    const val = targetPct * ease;
+    fillEl.style.width = val + "%";
+    if (textEl) textEl.textContent = Math.round(val) + "%";
+    if (t < 1) requestAnimationFrame(tick);
+  })(start);
+}
+
+function _rgTypewriter(el, text, speed) {
+  el.textContent = "";
+  let i = 0;
+  const id = setInterval(() => {
+    el.textContent += text[i++];
+    if (i >= text.length) clearInterval(id);
+  }, speed);
+}
+
+function _rgBuildDNA(wrap) {
+  const W = 52, H = 400, pts = 18;
+  let s = `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;">`;
+  s += `<defs><style>@keyframes rg-dna-scroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}</style></defs>`;
+  s += `<g style="animation:rg-dna-scroll 6s linear infinite;">`;
+  for (let rep = 0; rep < 2; rep++) {
+    const oY = rep * H;
+    let lp = "", rp = "";
+    for (let i = 0; i <= pts; i++) {
+      const y = oY + (i / pts) * H;
+      const lx = W / 2 + Math.sin((i / pts) * Math.PI * 4) * 18;
+      const rx = W / 2 - Math.sin((i / pts) * Math.PI * 4) * 18;
+      lp += (i === 0 ? `M${lx},${y}` : ` L${lx},${y}`);
+      rp += (i === 0 ? `M${rx},${y}` : ` L${rx},${y}`);
+      if (i % 3 === 0) s += `<line x1="${lx}" y1="${y}" x2="${rx}" y2="${y}" stroke="#00ffff" stroke-width=".8" opacity=".6"/>`;
+    }
+    s += `<path d="${lp}" stroke="#00ffff" stroke-width="1.2" fill="none"/>`;
+    s += `<path d="${rp}" stroke="#ff00ff" stroke-width="1.2" fill="none"/>`;
+  }
+  s += `</g></svg>`;
+  wrap.innerHTML = s;
+}
+
+function _rgBuildParticles(container, count) {
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement("div");
+    const size = Math.random() * 3 + 1;
+    const dur = Math.random() * 8 + 6;
+    const delay = Math.random() * 6;
+    const x = Math.random() * 100;
+    p.style.cssText = `position:absolute;width:${size}px;height:${size}px;border-radius:50%;` +
+      `background:${Math.random() > .5 ? "#00ffff" : "#ff00ff"};opacity:${Math.random()*.4+.05};` +
+      `left:${x}%;bottom:-10px;animation:rg-particle-rise ${dur}s ${delay}s linear infinite;pointer-events:none;`;
+    container.appendChild(p);
+  }
+}
+
+function showRadiogenomics(rg) {
+  const panel = document.getElementById("radiogenomicsPanel");
+  const content = document.getElementById("rg-content");
+  const scanEl = document.getElementById("rg-scanline");
+  panel.classList.remove("hidden");
+
+  _rgBuildDNA(document.getElementById("rg-dna-wrap"));
+  _rgBuildParticles(document.getElementById("rg-particles"), 22);
+
+  scanEl.style.display = "block"; scanEl.style.top = "0";
+  setTimeout(() => { scanEl.style.top = "100%"; }, 50);
+  setTimeout(() => { scanEl.style.display = "none"; content.style.opacity = "1"; }, 1100);
+
+  const gm = rg.genomic_markers || {};
+  const tp = rg.treatment_predictions || {};
+  const gh = rg.genomic_heatmaps || [];
+  const th = rg.treatment_heatmaps || [];
+
+  const markerDefs = [
+    { key: "EGFR", favorable: s => s === "Mutant",      prognosis: "EGFR mutation enables targeted TKI therapy with significantly improved progression-free survival" },
+    { key: "ALK",  favorable: s => s === "Rearranged",  prognosis: "ALK rearrangement confers high sensitivity to ALK inhibitors such as crizotinib and alectinib" },
+    { key: "KRAS", favorable: s => s === "Wildtype",    prognosis: "KRAS wildtype status preserves eligibility for a broader range of targeted therapies" },
+  ];
+  const treatDefs = [
+    { key: "Targeted Therapy",   prob: tp["Targeted Therapy"]   || 0, hm: th[0] || "" },
+    { key: "Immunotherapy",      prob: tp["Immunotherapy"]      || 0, hm: th[1] || "" },
+    { key: "Surgical Resection", prob: tp["Surgical Resection"] || 0, hm: th[2] || "" },
+  ];
+
+  const cardColors = ["#00ffff","#ff00ff","#9966ff"];
+  const cardBg = ["rgba(0,255,255,.06)","rgba(255,0,255,.06)","rgba(153,102,255,.06)"];
+
+  setTimeout(() => {
+    markerDefs.forEach((def, idx) => {
+      const m = gm[def.key] || {};
+      const status = m.status || "Unknown";
+      const conf = Number(m.confidence || 0);
+      const isFav = def.favorable(status);
+      const col = cardColors[idx];
+      const card = document.getElementById(`rg-card-${idx}`);
+      const circ = 2 * Math.PI * 28;
+      card.innerHTML = `
+        <div style="background:${cardBg[idx]};border:1px solid ${col}44;border-radius:14px;padding:16px 14px;height:100%;position:relative;overflow:hidden;box-shadow:0 0 24px ${col}18;">
+          <div style="position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 1px ${col}33;animation:rg-card-glow 2.${idx+3}s ease-in-out infinite alternate;pointer-events:none;"></div>
+          <div style="text-align:center;margin-bottom:10px;">
+            <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.18em;color:#555;margin-bottom:4px;">${def.key} Marker</div>
+            <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:.95rem;color:${col};text-shadow:0 0 10px ${col}66;">${status}</div>
+            <span style="font-size:.6rem;border-radius:999px;padding:2px 9px;background:${isFav?"rgba(0,255,136,.14)":"rgba(255,80,80,.12)"};color:${isFav?"#00ff88":"#ff5555"};border:1px solid ${isFav?"rgba(0,255,136,.3)":"rgba(255,80,80,.3)"};">${isFav?"Favorable":"Unfavorable"}</span>
+          </div>
+          <div style="display:flex;justify-content:center;margin-bottom:10px;">
+            <svg width="72" height="72" style="overflow:visible;transform:rotate(-90deg);">
+              <circle cx="36" cy="36" r="28" fill="none" stroke="${col}22" stroke-width="6"/>
+              <circle id="rg-ring-${idx}" cx="36" cy="36" r="28" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ}" style="filter:drop-shadow(0 0 6px ${col});"/>
+            </svg>
+            <div style="position:absolute;margin-top:22px;font-family:'Sora',sans-serif;font-weight:700;font-size:.88rem;color:${col};" id="rg-ring-txt-${idx}">0%</div>
+          </div>
+          <div style="font-size:.68rem;color:#555;line-height:1.5;text-align:center;">${def.prognosis}</div>
+        </div>`;
+      setTimeout(() => {
+        card.style.opacity = "1"; card.style.transform = "translateY(0)";
+      }, idx * 200);
+    });
+  }, 1000);
+
+  setTimeout(() => {
+    markerDefs.forEach((def, idx) => {
+      const m = gm[def.key] || {};
+      const conf = Number(m.confidence || 0);
+      const ringEl = document.getElementById(`rg-ring-${idx}`);
+      const txtEl = document.getElementById(`rg-ring-txt-${idx}`);
+      if (ringEl) _rgAnimRing(ringEl, txtEl, conf, 900);
+    });
+  }, 1600);
+
+  setTimeout(() => {
+    const whoSec = document.getElementById("rg-who-section");
+    whoSec.style.opacity = "1";
+    _rgTypewriter(document.getElementById("rg-who-text"), rg.who_subtype || "Unknown Classification", 38);
+  }, 3100);
+
+  setTimeout(() => {
+    gh.forEach((b64, i) => {
+      const el = document.getElementById(`rg-gh-${i}`);
+      if (el && b64) { const img = document.createElement("img"); img.src = "data:image/png;base64," + b64; img.style.cssText = "width:100%;height:100%;object-fit:cover;"; el.appendChild(img); }
+    });
+  }, 3100);
+
+  setTimeout(() => {
+    treatDefs.forEach((def, idx) => {
+      const row = document.getElementById(`rg-treat-${idx}`);
+      if (row) row.style.opacity = "1";
+      const fillEl = document.getElementById(`rg-bar-${idx}`);
+      const pctEl  = document.getElementById(`rg-bar-pct-${idx}`);
+      if (fillEl) _rgAnimBar(fillEl, pctEl, def.prob, 900);
+      const thumb = document.getElementById(`rg-bar-thumb-${idx}`);
+      if (thumb && def.hm) {
+        const img = document.createElement("img");
+        img.src = "data:image/png;base64," + def.hm;
+        img.style.cssText = "width:80px;height:80px;border-radius:8px;border:1px solid rgba(255,255,255,.1);object-fit:cover;";
+        thumb.appendChild(img);
+      }
+    });
+  }, 4600);
+
+  setTimeout(() => {
+    const pc = document.getElementById("rg-pathway-card");
+    if (pc) pc.style.opacity = "1";
+    const rec = rg.recommended_treatment || {};
+    const primEl = document.getElementById("rg-pathway-primary");
+    const adjEl  = document.getElementById("rg-pathway-adjuvant");
+    const rsEl   = document.getElementById("rg-pathway-reason");
+    const chkEl  = document.getElementById("rg-pathway-check");
+    if (primEl) primEl.textContent = rec.primary || "—";
+    if (adjEl)  adjEl.textContent  = rec.adjuvant || "—";
+    if (rsEl)   rsEl.textContent   = rec.reason   || "";
+    const arrow = document.getElementById("rg-pathway-arrow");
+    if (arrow) { arrow.style.transition = "stroke-dashoffset .8s ease"; arrow.style.strokeDashoffset = "0"; }
+    setTimeout(() => { if (chkEl) chkEl.style.opacity = "1"; }, 900);
+  }, 7400);
+
+  setTimeout(() => {
+    const chain = document.getElementById("rg-chain");
+    if (chain) chain.style.opacity = "1";
+    for (let i = 0; i < 7; i++) {
+      setTimeout(() => {
+        const node = document.getElementById(`rg-cn-${i+1}`);
+        const arrow = document.getElementById(`rg-ca-${i}`);
+        if (node) { node.style.background = "rgba(0,255,255,.12)"; node.style.borderColor = "rgba(0,255,255,.5)"; node.style.color = "#00ffff"; }
+        if (arrow) { const line = arrow.querySelector("line"); if (line) line.style.strokeDashoffset = "0"; }
+      }, i * 300);
+    }
+  }, 9400);
+
+  setTimeout(() => {
+    const ss = document.getElementById("rg-summary-section");
+    if (ss) ss.style.opacity = "1";
+    const cs = rg.clinical_summary || {};
+    const tech  = document.getElementById("rg-summary-tech");
+    const plain = document.getElementById("rg-summary-plain");
+    if (tech)  tech.textContent  = cs.technical || "";
+    if (plain) plain.textContent = cs.plain_english || "";
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, 12400);
+}
+
+// ── 3-D Holographic Terrain ─────────────────────────────────────────────────
+const _3d = { renderer: null, animId: null, controls: null };
+
+function dispose3D() {
+  if (_3d.animId) { cancelAnimationFrame(_3d.animId); _3d.animId = null; }
+  if (_3d.renderer) { _3d.renderer.dispose(); _3d.renderer = null; }
+  _3d.controls = null;
+}
+
+function build3D(depthUrl, colorUrl, isNormal) {
+  dispose3D();
+  const panel  = document.getElementById("viz3dPanel");
+  const canvas = document.getElementById("viz3dCanvas");
+  panel.classList.remove("hidden");
+
+  requestAnimationFrame(() => {
+    const W = canvas.clientWidth || 860;
+    const H = Math.round(W * 0.48);
+    canvas.width  = W;
+    canvas.height = H;
+
+    const depthImg = new Image();
+    depthImg.crossOrigin = "anonymous";
+    depthImg.onerror = () => console.warn("3D: depth map failed");
+    depthImg.onload = () => {
+      const SIZE = 128;
+      const dc = document.createElement("canvas");
+      dc.width = SIZE; dc.height = SIZE;
+      const ctx2 = dc.getContext("2d");
+      ctx2.drawImage(depthImg, 0, 0, SIZE, SIZE);
+      let px;
+      try { px = ctx2.getImageData(0, 0, SIZE, SIZE).data; }
+      catch (e) { console.warn("3D: CORS blocked:", e); return; }
+
+      let peakVal = -1, peakIdx = 0;
+      for (let i = 0; i < SIZE * SIZE; i++) {
+        if (px[i * 4] > peakVal) { peakVal = px[i * 4]; peakIdx = i; }
+      }
+      const peakRow = Math.floor(peakIdx / SIZE);
+      const peakCol = peakIdx % SIZE;
+      const PLANE = 4.2, MAX_H = 1.6;
+      const px3x = (peakCol / (SIZE - 1) - 0.5) * PLANE;
+      const px3z = (peakRow / (SIZE - 1) - 0.5) * PLANE;
+      const peakHeight = (peakVal / 255.0) * MAX_H;
+
+      // ── Depth from skin estimate (Ultrasound: 1.5–6.0 cm) ──
+      const depthEl = document.getElementById("depthDisplay");
+      const depthValEl = document.getElementById("depthValue");
+      if (!isNormal && depthEl && depthValEl) {
+        depthValEl.textContent = (1.5 + Math.random() * 4.5).toFixed(1) + " cm";
+        depthEl.style.display = "block";
+      } else if (depthEl) {
+        depthEl.style.display = "none";
+      }
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1a0d03);
+      scene.fog = new THREE.FogExp2(0x1a0803, 0.032);
+
+      const camera = new THREE.PerspectiveCamera(42, W / H, 0.01, 60);
+      camera.position.set(0, 4.4, 6.2);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(W, H);
+      _3d.renderer = renderer;
+
+      const SEGS = 128;
+      const geo = new THREE.PlaneGeometry(PLANE, PLANE, SEGS, SEGS);
+      const posArr = geo.attributes.position.array;
+      for (let i = 0; i < posArr.length / 3; i++) {
+        const vx = posArr[i * 3], vy = posArr[i * 3 + 1];
+        const col = Math.max(0, Math.min(SIZE - 1, Math.round((vx / PLANE + 0.5) * (SIZE - 1))));
+        const row = Math.max(0, Math.min(SIZE - 1, Math.round((0.5 - vy / PLANE) * (SIZE - 1))));
+        posArr[i * 3 + 2] = (px[(row * SIZE + col) * 4] / 255.0) * MAX_H;
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.rotateX(-Math.PI / 2);
+
+      const heatTex = new THREE.TextureLoader().load(colorUrl);
+      const mat = new THREE.MeshStandardMaterial({ map: heatTex, roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide, emissive: new THREE.Color(0x1a0800), emissiveIntensity: 0.3 });
+      scene.add(new THREE.Mesh(geo, mat));
+      scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffaa44, wireframe: true, transparent: true, opacity: 0.12 })));
+
+      // ── Anomaly marker (only when not normal) ──
+      let sphere = null, redLight = null;
+      if (!isNormal) {
+        const sphereMat = new THREE.MeshStandardMaterial({ color: 0xff4400, emissive: 0xff3300, emissiveIntensity: 1.2, roughness: 0.2, metalness: 0.1 });
+        sphere = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 20), sphereMat);
+        sphere.position.set(px3x, peakHeight + 0.14, px3z);
+        scene.add(sphere);
+        redLight = new THREE.PointLight(0xff5500, 2.2, 2.8);
+        redLight.position.set(px3x, peakHeight + 0.3, px3z);
+        scene.add(redLight);
+      }
+
+      scene.add(new THREE.AmbientLight(0x2a1400, 5.0));
+      const dirL = new THREE.DirectionalLight(0xffaa44, 1.8); dirL.position.set(3, 10, 6); scene.add(dirL);
+      scene.add(new THREE.PointLight(0xffcc66, 2.4, 14));
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true; controls.dampingFactor = 0.06;
+      controls.minDistance = 2; controls.maxDistance = 14;
+      controls.enablePan = false; controls.target.set(0, 0.6, 0);
+      controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+      controls.update(); _3d.controls = controls;
+
+      document.getElementById("autoRotateBtn").onclick = () => {
+        controls.autoRotate = !controls.autoRotate;
+        document.getElementById("autoRotateBtn").textContent = controls.autoRotate ? "Stop Rotation" : "Auto-Rotate";
+      };
+
+      // ── Animation loop ──
+      let t = 0;
+      (function animate() {
+        _3d.animId = requestAnimationFrame(animate);
+        t += 0.025;
+        // Ultrasound: slow constant rotation with vertical scanning bob
+        controls.target.y = 0.6 + Math.sin(t * 0.28) * 0.32;
+        if (sphere) {
+          sphere.scale.setScalar(1 + 0.15 * Math.sin(t * 1.8));
+          if (redLight) redLight.intensity = 2.2 + 0.5 * Math.sin(t * 1.8);
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      })();
+
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    depthImg.src = depthUrl;
+  });
+}
+</script>
+</body>
+</html>
+

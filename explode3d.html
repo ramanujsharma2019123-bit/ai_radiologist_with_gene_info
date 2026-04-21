@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroScan AI — 3D Explode View</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cyan:#00f0ff;--magenta:#ff00aa;--emerald:#00ff88;--gold:#ffb800;--violet:#b87fff;
+  --bg:#020810;--surface:rgba(6,14,30,.92);--glass:rgba(8,20,45,.6);
+  --border:rgba(0,240,255,.12);--vborder:rgba(184,127,255,.18);
+  --text:#c0d4e4;--bright:#e8f2ff;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif}
+.bg-layer{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 50% at 20% 10%,rgba(0,240,255,.03),transparent),
+             radial-gradient(ellipse 55% 45% at 80% 80%,rgba(184,127,255,.04),transparent)}
+.noise{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:128px 128px}
+header{
+  position:relative;z-index:20;padding:13px 32px;display:flex;align-items:center;gap:18px;
+  border-bottom:1px solid var(--border);backdrop-filter:blur(24px);
+  background:rgba(2,8,16,.75);flex-shrink:0;height:54px;
+}
+.back-btn{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 15px;
+  border:1px solid var(--border);border-radius:30px;background:transparent;
+  color:var(--text);font:700 .65rem 'Orbitron',monospace;letter-spacing:2px;
+  text-transform:uppercase;cursor:pointer;text-decoration:none;transition:.2s;
+}
+.back-btn:hover{border-color:var(--violet);color:var(--violet);box-shadow:0 0 10px rgba(184,127,255,.18)}
+.page-title{font:800 .95rem 'Orbitron',monospace;letter-spacing:4px;
+  background:linear-gradient(135deg,var(--violet),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.page-sub{font-size:.65rem;letter-spacing:2px;color:rgba(200,218,232,.35);
+  margin-left:auto;text-transform:uppercase}
+.app-body{display:flex;flex-direction:column;height:calc(100vh - 54px);position:relative;z-index:1}
+.main-row{display:flex;flex:1;overflow:hidden;min-height:0}
+#canvas-area{flex:1;position:relative;overflow:hidden;background:#020810;}
+#canvas-area canvas{position:absolute;top:0;left:0}
+#canvas-area.dragover{outline:2px dashed var(--violet);outline-offset:-3px}
+#canvas-area.dragover::after{
+  content:'Drop image here';position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;font:700 1.1rem 'Orbitron',monospace;letter-spacing:4px;
+  color:var(--violet);background:rgba(184,127,255,.06);pointer-events:none;z-index:12;
+}
+#upload-overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;z-index:5;cursor:pointer;
+  background:radial-gradient(ellipse 85% 85% at 50% 50%,rgba(6,14,36,.95),var(--bg));
+}
+#upload-overlay:hover .upload-ring{border-color:rgba(184,127,255,.7)}
+.upload-ring{
+  width:70px;height:70px;border:2px dashed rgba(184,127,255,.35);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.6rem;
+  color:rgba(184,127,255,.45);transition:.3s;animation:ring-pulse 2.5s ease-in-out infinite;
+}
+@keyframes ring-pulse{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.06);opacity:1}}
+.upload-title{font:700 .82rem 'Orbitron',monospace;letter-spacing:3px;color:var(--bright)}
+.upload-sub{font-size:.75rem;color:rgba(200,218,232,.38);letter-spacing:1px}
+.upload-formats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.fmt-tag{padding:3px 10px;border:1px solid rgba(184,127,255,.2);border-radius:20px;
+  font-size:.6rem;letter-spacing:2px;color:rgba(184,127,255,.55)}
+#layer-label{
+  position:absolute;top:14px;left:50%;transform:translateX(-50%);
+  padding:5px 18px;border-radius:30px;background:rgba(2,8,16,.88);
+  border:1px solid var(--violet);font:700 .62rem 'Orbitron',monospace;
+  letter-spacing:3px;text-transform:uppercase;color:var(--violet);
+  pointer-events:none;opacity:0;transition:opacity .3s;z-index:8;white-space:nowrap;
+}
+#layer-label.visible{opacity:1}
+#side-panel{
+  width:226px;flex-shrink:0;display:flex;flex-direction:column;
+  border-left:1px solid var(--vborder);background:rgba(4,10,24,.97);overflow-y:auto;
+}
+.panel-hdr{padding:15px 15px 11px;border-bottom:1px solid var(--vborder);flex-shrink:0;}
+.panel-hdr h3{font:700 .68rem 'Orbitron',monospace;letter-spacing:4px;text-transform:uppercase;color:var(--violet)}
+.panel-hdr p{font-size:.66rem;color:rgba(200,218,232,.32);margin-top:3px;letter-spacing:.5px}
+.layers-list{padding:10px;display:flex;flex-direction:column;gap:5px}
+.layer-item{
+  display:flex;align-items:center;gap:9px;padding:9px 9px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.012);
+  cursor:pointer;transition:.18s;user-select:none;
+}
+.layer-item:hover{border-color:rgba(184,127,255,.22);background:rgba(184,127,255,.05)}
+.layer-item.selected{border-color:var(--violet);background:rgba(184,127,255,.1);box-shadow:0 0 14px rgba(184,127,255,.14) inset}
+.layer-item.dimmed{opacity:.45}
+.layer-check{
+  width:15px;height:15px;border:1px solid rgba(255,255,255,.18);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:.15s;background:transparent;cursor:pointer;
+}
+.layer-check.checked{background:var(--violet);border-color:var(--violet)}
+.layer-check.checked::after{content:'✓';font-size:.58rem;color:#fff;line-height:1;font-weight:900}
+.layer-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.layer-info-wrap{flex:1;min-width:0}
+.layer-name{font:600 .62rem 'Orbitron',monospace;letter-spacing:1px;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer-range{font-size:.58rem;color:rgba(200,218,232,.3);margin-top:1px;letter-spacing:.5px}
+.panel-detail{margin:0 10px 10px;padding:11px 12px;border-radius:10px;
+  border:1px solid rgba(184,127,255,.18);background:rgba(184,127,255,.05);display:none;}
+.panel-detail.visible{display:block}
+.detail-name{font:700 .6rem 'Orbitron',monospace;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.detail-body{font-size:.68rem;color:rgba(200,218,232,.5);line-height:1.6}
+#controls-bar{
+  flex-shrink:0;height:62px;display:flex;align-items:center;gap:14px;
+  padding:0 22px;border-top:1px solid var(--border);background:rgba(4,10,24,.97);
+}
+.ctrl-btn{
+  padding:8px 20px;border-radius:30px;border:1px solid var(--border);
+  background:transparent;color:var(--text);font:700 .62rem 'Orbitron',monospace;
+  letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:.2s;white-space:nowrap;flex-shrink:0;
+}
+.ctrl-btn:hover:not(:disabled){border-color:var(--violet);color:var(--violet);box-shadow:0 0 12px rgba(184,127,255,.22);}
+.ctrl-btn:disabled{opacity:.3;cursor:not-allowed}
+.ctrl-btn.active{background:linear-gradient(135deg,rgba(184,127,255,.18),rgba(0,240,255,.08));border-color:var(--violet);color:var(--violet);box-shadow:0 0 18px rgba(184,127,255,.28);}
+#reset-btn:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 12px rgba(0,240,255,.2);}
+.slider-wrap{flex:1;display:flex;align-items:center;gap:11px;min-width:0}
+.slider-lbl{font:600 .58rem 'Orbitron',monospace;letter-spacing:2px;color:rgba(200,218,232,.35);white-space:nowrap;text-transform:uppercase}
+#explode-slider{
+  -webkit-appearance:none;flex:1;height:3px;border-radius:3px;outline:none;cursor:pointer;min-width:0;
+  background:linear-gradient(to right,var(--violet) 0%,var(--violet) var(--fill,0%),rgba(255,255,255,.07) var(--fill,0%),rgba(255,255,255,.07) 100%);
+}
+#explode-slider::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--violet);box-shadow:0 0 8px rgba(184,127,255,.55);cursor:pointer;}
+#explode-slider::-moz-range-thumb{width:15px;height:15px;border-radius:50%;border:none;background:var(--violet);box-shadow:0 0 8px rgba(184,127,255,.55);cursor:pointer;}
+#explode-slider:disabled{opacity:.3;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="noise"></div>
+<header>
+  <a href="frontpage.html" class="back-btn">&#8592; Dashboard</a>
+  <span class="page-title">3D EXPLODE VIEW</span>
+  <span class="page-sub">Adaptive Intensity Layer Decomposition</span>
+</header>
+<div class="app-body">
+  <div class="main-row">
+    <div id="canvas-area">
+      <div id="layer-label"></div>
+      <div id="upload-overlay">
+        <div class="upload-ring">&#8593;</div>
+        <div class="upload-title">Upload Medical Image</div>
+        <div class="upload-sub">Click to browse or drag &amp; drop</div>
+        <div class="upload-formats">
+          <span class="fmt-tag">.PNG</span><span class="fmt-tag">.JPG</span>
+          <span class="fmt-tag">.DCM</span><span class="fmt-tag">.TIFF</span><span class="fmt-tag">.BMP</span>
+        </div>
+      </div>
+    </div>
+    <aside id="side-panel">
+      <div class="panel-hdr">
+        <h3>Layers</h3>
+        <p>Click to select &bull; toggle visibility</p>
+      </div>
+      <div class="layers-list" id="layers-list"></div>
+      <div class="panel-detail" id="panel-detail">
+        <div class="detail-name" id="detail-name"></div>
+        <div class="detail-body" id="detail-body"></div>
+      </div>
+    </aside>
+  </div>
+  <div id="controls-bar">
+    <button class="ctrl-btn" id="explode-btn" disabled>Explode</button>
+    <div class="slider-wrap">
+      <span class="slider-lbl">Distance</span>
+      <input type="range" id="explode-slider" min="0" max="100" value="0" disabled>
+    </div>
+    <button class="ctrl-btn" id="reset-btn" disabled>Reset</button>
+  </div>
+</div>
+<input type="file" id="file-input" accept=".png,.jpg,.jpeg,.bmp,.tiff,.tif,.dcm" style="display:none">
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   CONSTANTS
+══════════════════════════════════════════════════════════ */
+var N_TARGET   = 5;      // target layer count
+var MIN_FRAC   = 0.04;   // merge bands with < 4% pixel coverage
+var MAX_SPREAD = 0.55;   // total z-spread at full explode (halved from original)
+var ANIM_MS    = 1500;
+var FEATHER_PX = 3;      // edge blur radius (px)
+var TINT_STR   = 0.28;   // colour-tint blend strength
+
+// Template: index 0 = brightest/bone (front), index 4 = darkest/air (back)
+var LAYER_TPL = [
+  { name:'Bone / Dense',   color:'#c8ddff', tint:[175,210,255], int:0xc8ddff, desc:'Brightest pixels — calcified bone and dense osseous structures.' },
+  { name:'Soft Tissue',    color:'#ffb896', tint:[255,185,135], int:0xffb896, desc:'High-mid intensity — muscles, tendons, and connective tissue.' },
+  { name:'Organs / Fluid', color:'#6aaeff', tint:[100,165,255], int:0x6aaeff, desc:'Mid intensity — parenchymal organs and fluid-filled cavities.' },
+  { name:'Fat / Loose',    color:'#8effa4', tint:[158,242,162], int:0x8effa4, desc:'Low-mid intensity — adipose tissue and loose connective tissue.' },
+  { name:'Air / Cavities', color:'#8899cc', tint:[108,128,192], int:0x8899cc, desc:'Darkest pixels — air spaces, background voids, and lung cavities.' }
+];
+
+/* ═══════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════ */
+var layerDefs  = [];  // populated per image, length <= N_TARGET
+var layerMeshes  = new Array(N_TARGET).fill(null);
+var glowMeshes   = new Array(N_TARGET).fill(null);
+var layerVisible = new Array(N_TARGET).fill(true);
+var baseMesh  = null;   // original image plane — fixed z = -0.01
+var ambGlow   = null;   // background radial glow — fixed z = -0.02
+
+var scene, camera, renderer, controls;
+var selectedIdx = -1;
+var explodeT    = 0;
+var animating   = false, animStart = 0, animFromT = 0, animToT = 0;
+
+/* ═══════════════════════════════════════════════════════
+   EASING & ANIMATION
+══════════════════════════════════════════════════════════ */
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+function startAnim(toT) {
+  animFromT = explodeT; animToT = toT;
+  animStart = performance.now(); animating = true;
+}
+
+/* ─── Z position (peel-off model) ───
+   Layer 0 (bone/front) travels farthest toward camera.
+   Layer N-1 (air/back) stays near the base image.
+   Base image is fixed at z = -0.01 and never moves. */
+function getLayerZ(i) {
+  var n    = layerDefs.length || 1;
+  var frac = (n - 1 - i) / Math.max(n - 1, 1);  // bone=1.0, air=0.0
+  return frac * MAX_SPREAD * explodeT;
+}
+
+function syncPositions() {
+  for (var i = 0; i < layerDefs.length; i++) {
+    var z = getLayerZ(i);
+    if (layerMeshes[i]) layerMeshes[i].position.z = z;
+    if (glowMeshes[i])  glowMeshes[i].position.z  = z;
+  }
+  // baseMesh and ambGlow are fixed — do not touch
+}
+
+/* ═══════════════════════════════════════════════════════
+   HISTOGRAM  &  ADAPTIVE THRESHOLDING
+══════════════════════════════════════════════════════════ */
+
+function buildHistogram(lumsArray) {
+  var hist = new Uint32Array(256);
+  for (var i = 0; i < lumsArray.length; i++) hist[lumsArray[i]]++;
+  return hist;
+}
+
+// 9-tap box smooth
+function smoothHistogram(hist) {
+  var s = new Float32Array(256);
+  for (var i = 0; i < 256; i++) {
+    var sum = 0, cnt = 0;
+    for (var j = Math.max(0, i-4); j <= Math.min(255, i+4); j++) { sum += hist[j]; cnt++; }
+    s[i] = sum / cnt;
+  }
+  return s;
+}
+
+/* Finds N_TARGET+1 boundary values by locating histogram valleys.
+   Falls back to bisecting the widest remaining gap when valleys are scarce. */
+function computeAdaptiveThresholds(hist, smoothed, total) {
+  // Effective range — trim 0.3% of pixels from each extreme
+  var trimCnt = total * 0.003;
+  var lumMin = 0, lumMax = 255, cum = 0;
+  for (var i = 0;   i < 256; i++) { cum += hist[i]; if (cum > trimCnt) { lumMin = i; break; } }
+  cum = 0;
+  for (var i = 255; i >= 0;  i--) { cum += hist[i]; if (cum > trimCnt) { lumMax = i; break; } }
+  if (lumMax <= lumMin + 4) { lumMin = 0; lumMax = 255; }
+
+  // Collect local minima (valleys) in the effective range
+  var valleys = [];
+  for (var i = lumMin + 2; i < lumMax - 1; i++) {
+    if (smoothed[i] <= smoothed[i-1] && smoothed[i] <= smoothed[i+1]) {
+      // depth = how much lower the valley is vs its surrounding shoulders
+      var shoulder = (smoothed[i-1] + smoothed[i+1]) / 2;
+      var depth    = shoulder - smoothed[i];
+      if (depth > 0) valleys.push({ pos: i, depth: depth });
+    }
+  }
+
+  // Keep N_TARGET-1 deepest valleys, sorted by luminance value
+  valleys.sort(function(a, b) { return b.depth - a.depth; });
+  var cuts = valleys
+    .slice(0, N_TARGET - 1)
+    .map(function(v) { return v.pos; })
+    .sort(function(a, b) { return a - b; });
+
+  // Fill any missing cuts by bisecting the widest gap
+  while (cuts.length < N_TARGET - 1) {
+    var bounds = [lumMin].concat(cuts).concat([lumMax]);
+    var maxGap = 0, maxIdx = 0;
+    for (var k = 0; k < bounds.length - 1; k++) {
+      if (bounds[k+1] - bounds[k] > maxGap) { maxGap = bounds[k+1] - bounds[k]; maxIdx = k; }
+    }
+    var mid = Math.round((bounds[maxIdx] + bounds[maxIdx+1]) / 2);
+    cuts.push(mid);
+    cuts.sort(function(a,b){ return a-b; });
+  }
+
+  return [lumMin].concat(cuts).concat([lumMax]);
+}
+
+/* Merge any band that has < MIN_FRAC of total pixels into its smaller neighbour. */
+function mergeSparse(thresholds, hist, total) {
+  var changed = true;
+  while (changed && thresholds.length > 2) {
+    changed = false;
+    // Count pixels in each band
+    var counts = [];
+    for (var s = 0; s < thresholds.length - 1; s++) {
+      var cnt = 0;
+      var hi  = Math.min(thresholds[s+1], 255);
+      for (var v = Math.max(thresholds[s], 0); v <= hi; v++) cnt += hist[v];
+      counts.push(cnt);
+    }
+    for (var s = 0; s < counts.length; s++) {
+      if (counts[s] / total < MIN_FRAC) {
+        if      (s === 0)                        thresholds.splice(1, 1);
+        else if (s === counts.length - 1)        thresholds.splice(s, 1);
+        else if (counts[s-1] <= counts[s+1])     thresholds.splice(s, 1);
+        else                                     thresholds.splice(s+1, 1);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return thresholds;
+}
+
+/* ═══════════════════════════════════════════════════════
+   EDGE FEATHERING  (CSS blur trick — GPU-accelerated)
+══════════════════════════════════════════════════════════ */
+function applyFeather(canvas) {
+  var tmp   = document.createElement('canvas');
+  tmp.width = canvas.width; tmp.height = canvas.height;
+  var tctx  = tmp.getContext('2d');
+  tctx.filter = 'blur(' + FEATHER_PX + 'px)';
+  tctx.drawImage(canvas, 0, 0);
+  var lctx  = canvas.getContext('2d');
+  lctx.clearRect(0, 0, canvas.width, canvas.height);
+  lctx.drawImage(tmp, 0, 0);
+}
+
+/* ═══════════════════════════════════════════════════════
+   AMBIENT GLOW (radial gradient sprite behind the stack)
+══════════════════════════════════════════════════════════ */
+function createAmbientGlow(pW, pH) {
+  var gc = document.createElement('canvas');
+  gc.width = 256; gc.height = 256;
+  var gctx = gc.getContext('2d');
+  var rad  = gctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  rad.addColorStop(0,    'rgba(28, 48, 115, 0.52)');
+  rad.addColorStop(0.35, 'rgba(18, 30,  88, 0.24)');
+  rad.addColorStop(0.68, 'rgba( 8, 16,  58, 0.09)');
+  rad.addColorStop(1,    'rgba( 0,  0,   0, 0)');
+  gctx.fillStyle = rad;
+  gctx.fillRect(0, 0, 256, 256);
+  var tex  = new THREE.CanvasTexture(gc);
+  var mat  = new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  var mesh = new THREE.Mesh(new THREE.PlaneGeometry(pW * 3.0, pH * 3.0), mat);
+  mesh.position.z  = -0.02;
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
+/* ═══════════════════════════════════════════════════════
+   THREE.JS  INIT
+══════════════════════════════════════════════════════════ */
+function initThree() {
+  var area = document.getElementById('canvas-area');
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setClearColor(0x020810, 1);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  area.appendChild(renderer.domElement);
+
+  scene  = new THREE.Scene();
+  var W  = area.clientWidth, H = area.clientHeight;
+  camera = new THREE.PerspectiveCamera(45, W / H, 0.01, 100);
+  camera.position.set(0, 0, 5);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance   = 0.5;
+  controls.maxDistance   = 18;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 1));
+
+  function onResize() {
+    var W = area.clientWidth, H = area.clientHeight;
+    renderer.setSize(W, H);
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+  }
+  onResize();
+  window.addEventListener('resize', onResize);
+
+  // Layer click via raycasting
+  var ray = new THREE.Raycaster();
+  var mp  = new THREE.Vector2();
+  renderer.domElement.addEventListener('click', function(e) {
+    var active = layerMeshes.filter(Boolean);
+    if (!active.length) return;
+    var rect = renderer.domElement.getBoundingClientRect();
+    mp.x =  ((e.clientX - rect.left) / rect.width)  * 2 - 1;
+    mp.y = -((e.clientY - rect.top)  / rect.height) * 2 + 1;
+    ray.setFromCamera(mp, camera);
+    var hits = ray.intersectObjects(active);
+    if (hits.length) {
+      var idx = hits[0].object.userData.layerIdx;
+      selectLayer(idx === selectedIdx ? -1 : idx);
+    }
+  });
+
+  // Render loop
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (animating) {
+      var t = Math.min((performance.now() - animStart) / ANIM_MS, 1);
+      explodeT = animFromT + (animToT - animFromT) * easeOutCubic(t);
+      syncPositions();
+      var slid = document.getElementById('explode-slider');
+      slid.value = explodeT * 100;
+      updateSliderFill(slid);
+      if (t >= 1) { animating = false; explodeT = animToT; syncPositions(); }
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+}
+
+function updateSliderFill(slid) {
+  slid.style.setProperty('--fill', slid.value + '%');
+}
+
+/* ═══════════════════════════════════════════════════════
+   SIDE PANEL  (rebuilt after each image load)
+══════════════════════════════════════════════════════════ */
+function buildLayerUI() {
+  var list = document.getElementById('layers-list');
+  list.innerHTML = '';
+  if (!layerDefs.length) {
+    list.innerHTML = '<div style="padding:14px 12px;font-size:.68rem;color:rgba(200,218,232,.28);letter-spacing:1px">Upload an image to see adaptive layers</div>';
+    return;
+  }
+  layerDefs.forEach(function(L, i) {
+    var item = document.createElement('div');
+    item.className   = 'layer-item';
+    item.dataset.idx = i;
+    item.innerHTML =
+      '<div class="layer-check checked" data-idx="' + i + '"></div>' +
+      '<div class="layer-dot" style="background:' + L.color + ';box-shadow:0 0 5px ' + L.color + '55"></div>' +
+      '<div class="layer-info-wrap">' +
+        '<div class="layer-name" style="color:' + L.color + '">' + L.name + '</div>' +
+        '<div class="layer-range">' + L.min + '–' + L.max + ' lum</div>' +
+      '</div>';
+    item.querySelector('.layer-check').addEventListener('click', function(e) {
+      e.stopPropagation(); toggleVisibility(i);
+    });
+    item.addEventListener('click', function() {
+      selectLayer(i === selectedIdx ? -1 : i);
+    });
+    list.appendChild(item);
+  });
+}
+
+/* ─── visibility toggle ─── */
+function toggleVisibility(i) {
+  layerVisible[i] = !layerVisible[i];
+  var chk  = document.querySelector('.layer-check[data-idx="' + i + '"]');
+  if (chk) chk.classList.toggle('checked', layerVisible[i]);
+  if (layerMeshes[i]) layerMeshes[i].visible = layerVisible[i];
+  if (glowMeshes[i])  glowMeshes[i].visible  = layerVisible[i] && (selectedIdx === i);
+  var item = document.querySelector('.layer-item[data-idx="' + i + '"]');
+  if (item) item.classList.toggle('dimmed', !layerVisible[i]);
+}
+
+/* ─── select / deselect ─── */
+function selectLayer(idx) {
+  selectedIdx = idx;
+  var n = layerDefs.length;
+  for (var i = 0; i < n; i++) {
+    if (layerMeshes[i]) layerMeshes[i].material.opacity = (idx < 0) ? 1 : (i === idx ? 1 : 0.12);
+    if (glowMeshes[i]) {
+      var show = idx >= 0 && i === idx && layerVisible[i];
+      glowMeshes[i].material.opacity = show ? 0.3 : 0;
+      glowMeshes[i].visible = show;
+    }
+  }
+  // Dim the base reference image when a layer is isolated
+  if (baseMesh) baseMesh.material.opacity = (idx < 0) ? 0.52 : 0.22;
+
+  document.querySelectorAll('.layer-item').forEach(function(el, i) {
+    el.classList.toggle('selected', i === idx);
+  });
+  var lbl = document.getElementById('layer-label');
+  if (idx >= 0 && layerDefs[idx]) {
+    lbl.textContent       = layerDefs[idx].name;
+    lbl.style.color       = layerDefs[idx].color;
+    lbl.style.borderColor = layerDefs[idx].color;
+    lbl.classList.add('visible');
+  } else {
+    lbl.classList.remove('visible');
+  }
+  var det = document.getElementById('panel-detail');
+  if (idx >= 0 && layerDefs[idx]) {
+    document.getElementById('detail-name').textContent = layerDefs[idx].name;
+    document.getElementById('detail-name').style.color = layerDefs[idx].color;
+    document.getElementById('detail-body').textContent = layerDefs[idx].desc;
+    det.classList.add('visible');
+  } else {
+    det.classList.remove('visible');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   PROCESS IMAGE  →  BUILD ADAPTIVE LAYERS
+══════════════════════════════════════════════════════════ */
+function processImage(file) {
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+
+  img.onload = function() {
+    URL.revokeObjectURL(url);
+    document.getElementById('upload-overlay').style.display = 'none';
+
+    // Clean up previous meshes
+    for (var i = 0; i < N_TARGET; i++) {
+      if (layerMeshes[i]) {
+        scene.remove(layerMeshes[i]);
+        layerMeshes[i].geometry.dispose();
+        if (layerMeshes[i].material.map) layerMeshes[i].material.map.dispose();
+        layerMeshes[i].material.dispose();
+        layerMeshes[i] = null;
+      }
+      if (glowMeshes[i]) {
+        scene.remove(glowMeshes[i]);
+        glowMeshes[i].geometry.dispose();
+        glowMeshes[i].material.dispose();
+        glowMeshes[i] = null;
+      }
+    }
+    if (baseMesh) {
+      scene.remove(baseMesh);
+      baseMesh.geometry.dispose();
+      if (baseMesh.material.map) baseMesh.material.map.dispose();
+      baseMesh.material.dispose();
+      baseMesh = null;
+    }
+    if (ambGlow) {
+      scene.remove(ambGlow);
+      ambGlow.geometry.dispose();
+      ambGlow.material.dispose();
+      ambGlow = null;
+    }
+
+    var IW = img.naturalWidth, IH = img.naturalHeight;
+    var aspect = IW / IH;
+    var pW = aspect >= 1 ? 2 : 2 * aspect;
+    var pH = aspect >= 1 ? 2 / aspect : 2;
+
+    // Read source pixel data
+    var src  = document.createElement('canvas');
+    src.width = IW; src.height = IH;
+    var sctx = src.getContext('2d');
+    sctx.drawImage(img, 0, 0);
+    var srcData = sctx.getImageData(0, 0, IW, IH).data;
+
+    // Pre-compute per-pixel luminance (avoids recomputing in each layer loop)
+    var total     = IW * IH;
+    var lumsArray = new Uint8Array(total);
+    for (var p = 0, pidx = 0; p < srcData.length; p += 4, pidx++) {
+      lumsArray[pidx] = Math.round(0.299 * srcData[p] + 0.587 * srcData[p+1] + 0.114 * srcData[p+2]);
+    }
+
+    // Adaptive histogram analysis
+    var hist      = buildHistogram(lumsArray);
+    var smoothed  = smoothHistogram(hist);
+    var thresholds = computeAdaptiveThresholds(hist, smoothed, total);
+    thresholds    = mergeSparse(thresholds, hist, total);
+    var actualN   = thresholds.length - 1;  // may be < N_TARGET after merging
+
+    // Build layerDefs: index 0 = bone/brightest (front), index N-1 = air/darkest (back)
+    layerDefs = [];
+    for (var di = 0; di < actualN; di++) {
+      var segIdx = actualN - 1 - di;  // di=0 → highest-lum segment → bone
+      var tpl    = LAYER_TPL[Math.min(di, LAYER_TPL.length - 1)];
+      layerDefs.push({
+        name:  tpl.name,
+        color: tpl.color,
+        tint:  tpl.tint,
+        int:   tpl.int,
+        desc:  tpl.desc,
+        min:   thresholds[segIdx],
+        max:   thresholds[segIdx + 1]
+      });
+    }
+
+    // Ambient glow sprite (behind everything)
+    ambGlow = createAmbientGlow(pW, pH);
+    scene.add(ambGlow);
+
+    // Base image plane — original scan at full fidelity, never moves
+    var baseTex = new THREE.CanvasTexture(src);
+    var baseMat = new THREE.MeshBasicMaterial({
+      map: baseTex, transparent: true, depthWrite: false,
+      opacity: 0.52, side: THREE.DoubleSide
+    });
+    baseMesh = new THREE.Mesh(new THREE.PlaneGeometry(pW, pH), baseMat);
+    baseMesh.position.z  = -0.01;
+    baseMesh.renderOrder = 0;
+    scene.add(baseMesh);
+
+    // Per-layer planes with tinting + feathering
+    layerDefs.forEach(function(L, i) {
+      var lc   = document.createElement('canvas');
+      lc.width  = IW; lc.height = IH;
+      var lctx = lc.getContext('2d');
+      var id   = lctx.createImageData(IW, IH);
+      var px   = id.data;
+      var tr = L.tint[0], tg = L.tint[1], tb = L.tint[2];
+      var inv = 1 - TINT_STR;
+
+      for (var p = 0, k = 0; p < srcData.length; p += 4, k++) {
+        var lum = lumsArray[k];
+        if (lum >= L.min && lum <= L.max) {
+          // Original colour blended with layer tint for visual differentiation
+          px[p]   = Math.round(srcData[p]   * inv + tr * TINT_STR);
+          px[p+1] = Math.round(srcData[p+1] * inv + tg * TINT_STR);
+          px[p+2] = Math.round(srcData[p+2] * inv + tb * TINT_STR);
+          px[p+3] = 210;
+          // pixels outside band stay at alpha=0 (transparent)
+        }
+      }
+      lctx.putImageData(id, 0, 0);
+
+      // Gaussian feathering on alpha edges
+      applyFeather(lc);
+
+      var tex = new THREE.CanvasTexture(lc);
+      tex.needsUpdate = true;
+
+      var mat = new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, side: THREE.DoubleSide,
+        depthWrite: false, opacity: 1
+      });
+      var mesh = new THREE.Mesh(new THREE.PlaneGeometry(pW, pH), mat);
+      mesh.position.z       = 0;
+      // Render order: bone (i=0) highest (drawn last = on top), air (i=N-1) lowest
+      mesh.renderOrder      = actualN + 1 - i;
+      mesh.userData.layerIdx = i;
+      scene.add(mesh);
+      layerMeshes[i] = mesh;
+
+      // Per-layer glow outline (additive, hidden until selected)
+      var gc    = new THREE.Color(L.int);
+      var gmat  = new THREE.MeshBasicMaterial({
+        color: gc, transparent: true, opacity: 0,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      var gmesh = new THREE.Mesh(new THREE.PlaneGeometry(pW * 1.04, pH * 1.04), gmat);
+      gmesh.position.z  = 0;
+      gmesh.renderOrder = actualN + 1 - i + 10;
+      gmesh.visible     = false;
+      scene.add(gmesh);
+      glowMeshes[i] = gmesh;
+    });
+
+    // Reset state
+    explodeT = 0; animating = false; selectedIdx = -1;
+    for (var j = 0; j < N_TARGET; j++) layerVisible[j] = true;
+    syncPositions();
+
+    var slid = document.getElementById('explode-slider');
+    slid.value = 0; slid.disabled = false;
+    updateSliderFill(slid);
+
+    var expBtn = document.getElementById('explode-btn');
+    expBtn.disabled = false; expBtn.textContent = 'Explode'; expBtn.classList.remove('active');
+    document.getElementById('reset-btn').disabled = false;
+    document.getElementById('layer-label').classList.remove('visible');
+    document.getElementById('panel-detail').classList.remove('visible');
+
+    buildLayerUI();
+
+    camera.position.set(0, 0, 5);
+    camera.lookAt(0, 0, 0);
+    controls.reset();
+  };
+
+  img.onerror = function() {
+    URL.revokeObjectURL(url);
+    alert('Could not load image. Please try a PNG or JPG file.');
+  };
+  img.src = url;
+}
+
+/* ═══════════════════════════════════════════════════════
+   CONTROLS
+══════════════════════════════════════════════════════════ */
+document.getElementById('explode-btn').addEventListener('click', function() {
+  if (!layerDefs.length) return;
+  var isExploded = explodeT > 0.5;
+  var target     = isExploded ? 0 : 1;
+  startAnim(target);
+  this.textContent = isExploded ? 'Explode' : 'Collapse';
+  this.classList.toggle('active', !isExploded);
+});
+
+document.getElementById('explode-slider').addEventListener('input', function() {
+  if (animating) animating = false;
+  explodeT = this.value / 100;
+  syncPositions();
+  updateSliderFill(this);
+  var isExploded = explodeT > 0.5;
+  var expBtn = document.getElementById('explode-btn');
+  expBtn.textContent = isExploded ? 'Collapse' : 'Explode';
+  expBtn.classList.toggle('active', isExploded);
+});
+
+document.getElementById('reset-btn').addEventListener('click', function() {
+  startAnim(0);
+  document.getElementById('explode-btn').textContent = 'Explode';
+  document.getElementById('explode-btn').classList.remove('active');
+  camera.position.set(0, 0, 5);
+  camera.lookAt(0, 0, 0);
+  controls.reset();
+  selectLayer(-1);
+});
+
+document.getElementById('file-input').addEventListener('change', function(e) {
+  if (e.target.files[0]) processImage(e.target.files[0]);
+  this.value = '';
+});
+
+document.getElementById('upload-overlay').addEventListener('click', function() {
+  document.getElementById('file-input').click();
+});
+
+var canvasArea = document.getElementById('canvas-area');
+canvasArea.addEventListener('dragover',  function(e) { e.preventDefault(); canvasArea.classList.add('dragover'); });
+canvasArea.addEventListener('dragleave', function()  { canvasArea.classList.remove('dragover'); });
+canvasArea.addEventListener('drop',      function(e) {
+  e.preventDefault(); canvasArea.classList.remove('dragover');
+  var f = e.dataTransfer.files[0]; if (f) processImage(f);
+});
+
+/* ═══════════════════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════════════════════ */
+buildLayerUI();
+initThree();
+</script>
+</body>
+</html>

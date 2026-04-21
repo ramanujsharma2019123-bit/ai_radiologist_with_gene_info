@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroScan AI — Next-Gen 3D Medical Imaging</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cyan:#00f5ff;--magenta:#ff006e;--gold:#ffd000;--green:#00ff88;
+  --yellow:#ffe600;--purple:#b388ff;--bg:#080818;--card-bg:#0d0d24;
+  --card-border:rgba(255,255,255,0.07);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:#fff;overflow-x:hidden;min-height:100vh}
+
+/* ═══════ PARTICLES CANVAS ═══════ */
+#particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ═══════ TOP GRADIENT LINE ═══════ */
+.top-line{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;
+  background:linear-gradient(90deg,var(--cyan),var(--green),var(--gold),var(--magenta),var(--purple),var(--cyan));
+  background-size:300% 100%;animation:gradientSlide 4s linear infinite}
+@keyframes gradientSlide{to{background-position:-300% 0}}
+
+/* ═══════ CONTENT WRAPPER ═══════ */
+.content{position:relative;z-index:1}
+
+/* ═══════ HERO ═══════ */
+.hero{min-height:100vh;display:flex;align-items:center;padding:0 80px;position:relative;overflow:hidden}
+.hero-left{flex:1;max-width:600px;z-index:2}
+
+/* Badge */
+.badge{display:inline-flex;align-items:center;gap:10px;padding:8px 20px;
+  border:1px solid rgba(0,245,255,0.3);border-radius:4px;margin-bottom:36px;
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;color:var(--cyan)}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);
+  box-shadow:0 0 8px var(--cyan);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* Title */
+.hero-title{font-family:'Orbitron',monospace;font-weight:800;line-height:1.15;margin-bottom:28px}
+.hero-title .l1{font-size:clamp(36px,5vw,62px);color:#fff;display:block}
+.hero-title .l2{font-size:clamp(36px,5vw,62px);display:block}
+.hero-title .l3{font-size:clamp(36px,5vw,62px);color:#fff;display:block}
+.t-3d{background:linear-gradient(135deg,#00c6ff,#0072ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.t-medical{background:linear-gradient(135deg,#ff006e,#ff6b35,#ffd000);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.t-imaging{background:linear-gradient(135deg,#ff6b35,#ffd000);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+/* Subtitle */
+.hero-sub{font-size:15px;color:rgba(255,255,255,0.45);line-height:1.8;max-width:520px;font-weight:400}
+
+/* Right visual — brain */
+.hero-right{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+#brain-canvas{width:100%;max-width:550px;height:550px}
+
+/* ═══════ MODALITIES SECTION ═══════ */
+.modalities{padding:80px 60px 100px;position:relative}
+.mod-title{text-align:center;font-family:'Orbitron',monospace;font-size:clamp(16px,2vw,22px);font-weight:600;
+  letter-spacing:8px;color:rgba(255,255,255,0.7);margin-bottom:60px;text-transform:uppercase}
+
+/* Cards grid */
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:20px;max-width:1400px;margin:0 auto}
+
+/* Card */
+.card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;
+  padding:36px 24px 28px;display:flex;flex-direction:column;align-items:center;
+  transition:all .4s cubic-bezier(.25,.1,.25,1);position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:-1px;left:20%;right:20%;height:1px;transition:all .4s}
+.card:hover{transform:translateY(-6px)}
+.card:hover::before{left:10%;right:10%}
+
+.card.cyan{border-color:rgba(0,245,255,0.12)}.card.cyan::before{background:var(--cyan)}
+.card.cyan:hover{border-color:rgba(0,245,255,0.25);box-shadow:0 8px 40px rgba(0,245,255,0.08)}
+.card.magenta{border-color:rgba(255,0,110,0.12)}.card.magenta::before{background:var(--magenta)}
+.card.magenta:hover{border-color:rgba(255,0,110,0.25);box-shadow:0 8px 40px rgba(255,0,110,0.08)}
+.card.green{border-color:rgba(0,255,136,0.12)}.card.green::before{background:var(--green)}
+.card.green:hover{border-color:rgba(0,255,136,0.25);box-shadow:0 8px 40px rgba(0,255,136,0.08)}
+.card.yellow{border-color:rgba(255,230,0,0.12)}.card.yellow::before{background:var(--yellow)}
+.card.yellow:hover{border-color:rgba(255,230,0,0.25);box-shadow:0 8px 40px rgba(255,230,0,0.08)}
+.card.purple{border-color:rgba(179,136,255,0.12)}.card.purple::before{background:var(--purple)}
+.card.purple:hover{border-color:rgba(179,136,255,0.25);box-shadow:0 8px 40px rgba(179,136,255,0.08)}
+
+/* Card icon */
+.card-icon{width:100px;height:100px;margin-bottom:24px;display:flex;align-items:center;justify-content:center;position:relative}
+.card-icon canvas{width:100px;height:100px}
+.card-icon svg{width:80px;height:80px}
+
+/* Card title */
+.card-name{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;letter-spacing:3px;margin-bottom:10px;text-align:center}
+.card.cyan .card-name{color:var(--cyan)}
+.card.magenta .card-name{color:var(--magenta)}
+.card.green .card-name{color:var(--green)}
+.card.yellow .card-name{color:var(--yellow)}
+.card.purple .card-name{color:var(--purple)}
+
+/* Card desc */
+.card-desc{font-size:13px;color:rgba(255,255,255,0.4);text-align:center;line-height:1.6;margin-bottom:24px;min-height:48px}
+
+/* Card stats */
+.card-stats{width:100%;display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.stat-row:last-child{border-bottom:none}
+.stat-label{font-size:12px;color:rgba(255,255,255,0.35);font-weight:500}
+.stat-val{font-family:'Share Tech Mono',monospace;font-size:13px;font-weight:600}
+.card.cyan .stat-val{color:var(--cyan)}
+.card.magenta .stat-val{color:var(--magenta)}
+.card.green .stat-val{color:var(--green)}
+.card.yellow .stat-val{color:var(--yellow)}
+.card.purple .stat-val{color:var(--purple)}
+
+/* Card button */
+.card-btn{display:block;width:70%;padding:10px 0;text-align:center;font-family:'Orbitron',monospace;font-size:11px;font-weight:600;
+  letter-spacing:3px;border:1.5px solid;border-radius:20px;background:transparent;cursor:pointer;
+  transition:all .3s;text-decoration:none;color:inherit;margin-top:auto}
+.card.cyan .card-btn{color:var(--cyan);border-color:var(--cyan)}
+.card.cyan .card-btn:hover{background:var(--cyan);color:#000;box-shadow:0 0 20px rgba(0,245,255,0.3)}
+.card.magenta .card-btn{color:var(--magenta);border-color:var(--magenta)}
+.card.magenta .card-btn:hover{background:var(--magenta);color:#000;box-shadow:0 0 20px rgba(255,0,110,0.3)}
+.card.green .card-btn{color:var(--green);border-color:var(--green)}
+.card.green .card-btn:hover{background:var(--green);color:#000;box-shadow:0 0 20px rgba(0,255,136,0.3)}
+.card.yellow .card-btn{color:var(--yellow);border-color:var(--yellow)}
+.card.yellow .card-btn:hover{background:var(--yellow);color:#000;box-shadow:0 0 20px rgba(255,230,0,0.3)}
+.card.purple .card-btn{color:var(--purple);border-color:var(--purple)}
+.card.purple .card-btn:hover{background:var(--purple);color:#000;box-shadow:0 0 20px rgba(179,136,255,0.3)}
+
+/* ═══════ FOOTER ═══════ */
+.footer{padding:40px 60px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.04)}
+.footer-left{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:rgba(255,255,255,0.25)}
+.footer-right{display:flex;gap:20px}
+.footer-right a{font-size:12px;color:rgba(255,255,255,0.25);text-decoration:none;transition:color .3s}
+.footer-right a:hover{color:var(--cyan)}
+
+/* ═══════ RESPONSIVE ═══════ */
+@media(max-width:1200px){
+  .cards{grid-template-columns:repeat(3,1fr)}
+  .hero{padding:0 40px}
+}
+@media(max-width:900px){
+  .hero{flex-direction:column;padding:100px 30px 40px;text-align:center}
+  .hero-left{max-width:100%}
+  .hero-sub{margin:0 auto}
+  #brain-canvas{max-width:300px;height:300px}
+  .cards{grid-template-columns:repeat(2,1fr);gap:16px}
+  .modalities{padding:60px 20px 80px}
+}
+@media(max-width:600px){
+  .cards{grid-template-columns:1fr}
+  .hero-title .l1,.hero-title .l2,.hero-title .l3{font-size:28px}
+}
+</style>
+</head>
+<body>
+
+<div class="top-line"></div>
+
+<!-- PARTICLES -->
+<canvas id="particles"></canvas>
+
+<div class="content">
+
+<!-- ═══════ HERO ═══════ -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="badge"><div class="badge-dot"></div> DEEP LEARNING V5.0 ACTIVE</div>
+    <h1 class="hero-title">
+      <span class="l1">Next-Gen <span class="t-3d">3D</span></span>
+      <span class="l2"><span class="t-medical">Medical</span> <span class="t-imaging">Imaging</span></span>
+      <span class="l3">AI Platform</span>
+    </h1>
+    <p class="hero-sub">Real-time volumetric analysis powered by transformer neural networks. Upload your scan and witness AI diagnostics with cinematic 3D visualization of findings.</p>
+  </div>
+  <div class="hero-right">
+    <canvas id="brain-canvas"></canvas>
+  </div>
+</section>
+
+<!-- ═══════ MODALITIES ═══════ -->
+<section class="modalities">
+  <h2 class="mod-title">Select Imaging Modality</h2>
+  <div class="cards">
+
+    <!-- MRI -->
+    <div class="card cyan">
+      <div class="card-icon"><canvas id="icon-mri" width="100" height="100"></canvas></div>
+      <div class="card-name">MRI SCAN</div>
+      <div class="card-desc">Magnetic resonance for soft tissue, brain, spine &amp; joint visualization</div>
+      <div class="card-stats">
+        <div class="stat-row"><span class="stat-label">Resolution</span><span class="stat-val">0.5mm</span></div>
+        <div class="stat-row"><span class="stat-label">AI Models</span><span class="stat-val">247</span></div>
+        <div class="stat-row"><span class="stat-label">Accuracy</span><span class="stat-val">99.8%</span></div>
+        <div class="stat-row"><span class="stat-label">Scan Time</span><span class="stat-val">~30min</span></div>
+      </div>
+      <a href="mri.html" class="card-btn">SELECT</a>
+    </div>
+
+    <!-- CT -->
+    <div class="card magenta">
+      <div class="card-icon"><canvas id="icon-ct" width="100" height="100"></canvas></div>
+      <div class="card-name">CT SCAN</div>
+      <div class="card-desc">Cross-sectional tomography for organs, bones &amp; vascular analysis</div>
+      <div class="card-stats">
+        <div class="stat-row"><span class="stat-label">Slice Width</span><span class="stat-val">0.6mm</span></div>
+        <div class="stat-row"><span class="stat-label">AI Models</span><span class="stat-val">312</span></div>
+        <div class="stat-row"><span class="stat-label">Accuracy</span><span class="stat-val">99.6%</span></div>
+        <div class="stat-row"><span class="stat-label">Scan Time</span><span class="stat-val">~10sec</span></div>
+      </div>
+      <a href="ct.html" class="card-btn">SELECT</a>
+    </div>
+
+    <!-- X-RAY -->
+    <div class="card green">
+      <div class="card-icon"><canvas id="icon-xray" width="100" height="100"></canvas></div>
+      <div class="card-name">X-RAY</div>
+      <div class="card-desc">Radiograph imaging for bone fractures, lung &amp; chest screening</div>
+      <div class="card-stats">
+        <div class="stat-row"><span class="stat-label">Exposure</span><span class="stat-val">0.02s</span></div>
+        <div class="stat-row"><span class="stat-label">AI Models</span><span class="stat-val">189</span></div>
+        <div class="stat-row"><span class="stat-label">Accuracy</span><span class="stat-val">99.4%</span></div>
+        <div class="stat-row"><span class="stat-label">Radiation</span><span class="stat-val">0.1mSv</span></div>
+      </div>
+      <a href="fr.html" class="card-btn">SELECT</a>
+    </div>
+
+    <!-- ULTRASOUND -->
+    <div class="card yellow">
+      <div class="card-icon"><canvas id="icon-us" width="100" height="100"></canvas></div>
+      <div class="card-name">ULTRASOUND</div>
+      <div class="card-desc">Sound wave imaging for abdominal, cardiac &amp; obstetric diagnostics</div>
+      <div class="card-stats">
+        <div class="stat-row"><span class="stat-label">Frequency</span><span class="stat-val">18MHz</span></div>
+        <div class="stat-row"><span class="stat-label">AI Models</span><span class="stat-val">156</span></div>
+        <div class="stat-row"><span class="stat-label">Accuracy</span><span class="stat-val">99.2%</span></div>
+        <div class="stat-row"><span class="stat-label">Real-time</span><span class="stat-val">60FPS</span></div>
+      </div>
+      <a href="ultrasound.html" class="card-btn">SELECT</a>
+    </div>
+
+    <!-- 3D EXPLODE VIEW -->
+    <div class="card purple">
+      <div class="card-icon">
+        <svg viewBox="0 0 80 80" fill="none" stroke="#b388ff" stroke-width="1.2">
+          <rect x="20" y="15" width="25" height="35" rx="2" stroke-dasharray="3 2"/>
+          <rect x="35" y="25" width="25" height="35" rx="2"/>
+          <rect x="28" y="20" width="25" height="35" rx="2" stroke-opacity=".5"/>
+          <path d="M15 55l10-8M65 55l-10-8" stroke-width="1"/>
+          <path d="M40 10v6M34 12l6 4 6-4" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="card-name">3D EXPLODE VIEW</div>
+      <div class="card-desc">Pixel intensity layer decomposition with interactive 3D exploded anatomy visualization</div>
+      <div class="card-stats">
+        <div class="stat-row"><span class="stat-label">Layers</span><span class="stat-val">5</span></div>
+        <div class="stat-row"><span class="stat-label">Engine</span><span class="stat-val">Three.js</span></div>
+        <div class="stat-row"><span class="stat-label">Processing</span><span class="stat-val">Client</span></div>
+        <div class="stat-row"><span class="stat-label">Real-time</span><span class="stat-val">60FPS</span></div>
+      </div>
+      <a href="explode3d.html" class="card-btn">LAUNCH</a>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-left">© 2026 NEUROSCAN AI</div>
+  <div class="footer-right">
+    <a href="#">DOCS</a>
+    <a href="#">API</a>
+    <a href="#">RESEARCH</a>
+  </div>
+</div>
+
+</div>
+
+<!-- ═══════ THREE.JS ═══════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════ BACKGROUND PARTICLES ═══════
+(function(){
+  const c = document.getElementById('particles');
+  const ctx = c.getContext('2d');
+  let w, h;
+  function resize(){w=c.width=window.innerWidth;h=c.height=window.innerHeight}
+  resize();
+  window.addEventListener('resize', resize);
+
+  const colors = ['#00f5ff','#ff006e','#00ff88','#ffd000','#b388ff'];
+  const particles = [];
+  for(let i=0;i<180;i++){
+    particles.push({
+      x:Math.random()*w, y:Math.random()*h,
+      vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3,
+      size:Math.random()*3+1,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      alpha:Math.random()*.6+.2,
+      shape:Math.random()>.7?'square':'circle'
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=w;if(p.x>w)p.x=0;
+      if(p.y<0)p.y=h;if(p.y>h)p.y=0;
+      ctx.globalAlpha=p.alpha;
+      ctx.fillStyle=p.color;
+      if(p.shape==='square'){
+        ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);
+      }else{
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.size/2,0,Math.PI*2);
+        ctx.fill();
+      }
+    });
+    ctx.globalAlpha=1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════ HERO BRAIN ═══════
+(function(){
+  const canvas = document.getElementById('brain-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setSize(550, 550);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  camera.position.z = 5;
+
+  // Main brain sphere
+  const geo = new THREE.IcosahedronGeometry(1.8, 3);
+  const mat = new THREE.MeshBasicMaterial({color:0x00f5ff, wireframe:true, transparent:true, opacity:0.55});
+  const brain = new THREE.Mesh(geo, mat);
+  scene.add(brain);
+
+  // Inner glow sphere
+  const glowGeo = new THREE.IcosahedronGeometry(1.6, 2);
+  const glowMat = new THREE.MeshBasicMaterial({color:0x00f5ff, transparent:true, opacity:0.04});
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  scene.add(glow);
+
+  // Orbit ring 1
+  const r1Geo = new THREE.RingGeometry(2.3, 2.34, 80);
+  const r1Mat = new THREE.MeshBasicMaterial({color:0x00f5ff, transparent:true, opacity:0.12, side:THREE.DoubleSide});
+  const ring1 = new THREE.Mesh(r1Geo, r1Mat);
+  ring1.rotation.x = 1.2;
+  ring1.rotation.y = 0.3;
+  scene.add(ring1);
+
+  // Orbit ring 2
+  const ring2 = new THREE.Mesh(
+    new THREE.RingGeometry(2.5, 2.53, 80),
+    new THREE.MeshBasicMaterial({color:0x00f5ff, transparent:true, opacity:0.07, side:THREE.DoubleSide})
+  );
+  ring2.rotation.x = 0.6;
+  ring2.rotation.y = -0.5;
+  ring2.rotation.z = 0.8;
+  scene.add(ring2);
+
+  // Orbit ring 3 (faint outer)
+  const ring3 = new THREE.Mesh(
+    new THREE.RingGeometry(2.8, 2.82, 80),
+    new THREE.MeshBasicMaterial({color:0x00f5ff, transparent:true, opacity:0.04, side:THREE.DoubleSide})
+  );
+  ring3.rotation.x = 1.8;
+  ring3.rotation.z = 0.4;
+  scene.add(ring3);
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = Date.now() * 0.001;
+    brain.rotation.y += 0.004;
+    brain.rotation.x = Math.sin(t * 0.3) * 0.12;
+    glow.rotation.y = brain.rotation.y;
+    ring1.rotation.z += 0.002;
+    ring2.rotation.z -= 0.0015;
+    ring3.rotation.z += 0.001;
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ═══════ CARD WIREFRAME ICONS ═══════
+function drawWireSphere(canvasId, color, detail, scale){
+  const canvas = document.getElementById(canvasId);
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setSize(100, 100);
+  renderer.setPixelRatio(2);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  camera.position.z = 3.5;
+  const geo = new THREE.IcosahedronGeometry(scale||1, detail||2);
+  const mat = new THREE.MeshBasicMaterial({color, wireframe:true, transparent:true, opacity:0.7});
+  const mesh = new THREE.Mesh(geo, mat);
+  scene.add(mesh);
+  function anim(){
+    requestAnimationFrame(anim);
+    mesh.rotation.y += 0.008;
+    mesh.rotation.x += 0.003;
+    renderer.render(scene, camera);
+  }
+  anim();
+}
+
+// MRI — cyan wireframe sphere
+drawWireSphere('icon-mri', 0x00f5ff, 2, 1);
+
+// CT — magenta torus
+(function(){
+  const canvas = document.getElementById('icon-ct');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setSize(100, 100);
+  renderer.setPixelRatio(2);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  camera.position.z = 3.5;
+  const geo = new THREE.TorusGeometry(0.8, 0.35, 12, 24);
+  const mat = new THREE.MeshBasicMaterial({color:0xff006e, wireframe:false, transparent:true, opacity:0.85});
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = 0.4;
+  scene.add(mesh);
+  // Add wireframe overlay
+  const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0xff006e, wireframe:true, transparent:true, opacity:0.3}));
+  wire.rotation.x = 0.4;
+  scene.add(wire);
+  function anim(){
+    requestAnimationFrame(anim);
+    mesh.rotation.y += 0.01;
+    wire.rotation.y = mesh.rotation.y;
+    renderer.render(scene, camera);
+  }
+  anim();
+})();
+
+// X-RAY — green wireframe sphere
+drawWireSphere('icon-xray', 0x00ff88, 2, 1);
+
+// Ultrasound — yellow wireframe sphere
+drawWireSphere('icon-us', 0xffe600, 2, 1);
+</script>
+</body>
+</html>

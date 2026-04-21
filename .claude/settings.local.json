@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)",
+      "Bash(wc:*)",
+      "Bash(find:*)",
+      "Bash(python:*)",
+      "Bash(pip install:*)",
+      "Bash(where python:*)",
+      "Bash(pip show:*)",
+      "Bash(C:UsersASUSAppDataLocalPythonbinpython.exe -m pip install PyWavelets matplotlib)",
+      "Bash(python.exe -m pip install PyWavelets matplotlib)",
+      "Bash(python.exe -c \"import pywt, matplotlib; print\\('pywt:', pywt.__version__, '| mpl:', matplotlib.__version__\\)\")",
+      "Bash(python.exe -m pip show PyWavelets)",
+      "Bash(python.exe -m pip install PyWavelets 2>&1)",
+      "Bash(python.exe -m pip install opencv-python)",
+      "Bash(python.exe -c \"import cv2; print\\('cv2:', cv2.__version__\\)\")",
+      "Bash(venv/Scripts/python.exe -c \"import pywt; import matplotlib; print\\('pywt:', pywt.__version__\\); print\\('mpl:', matplotlib.__version__\\)\" 2>&1)",
+      "Bash(venv/Scripts/python.exe -c \"import matplotlib; import cv2; import numpy; print\\('OK - mpl:', matplotlib.__version__\\)\" 2>&1)",
+      "Bash(venv/Scripts/pip install:*)",
+      "Bash(venv/Scripts/pip.exe install:*)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(venv/Scripts/python.exe -m pip install PyWavelets 2>&1)",
+      "WebFetch(domain:thumbs.dreamstime.com)",
+      "WebFetch(domain:stockcake.com)",
+      "Bash(git -C D:/xray log --oneline)",
+      "Bash(python3:*)",
+      "Bash(git --version)",
+      "Bash(gh --version)",
+      "Bash(git config:*)",
+      "Bash(gh auth:*)",
+      "Bash(git credential-manager:*)",
+      "Bash(du:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}
